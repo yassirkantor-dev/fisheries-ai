@@ -1,6 +1,0 @@
-file_name,record_scope,observation_period,geography,unit,transformation,confidence_note
-kkp_fisher_population_jabar_2019_2024.csv,annual fisher count,2019-2024,province,persons,source extract,official source series; release dates not encoded
-bps_capture_production_district_2021.csv,capture production and value,2021,27 kabupaten/kota,ton and thousand IDR,source table extract,dash treated as zero only per source legend
-bps_capture_production_province_2021_original_units.csv,capture production and value,2021,province,ton and thousand IDR,source displayed units,official BPS table
-bps_capture_production_province_2021_2024_normalized.csv,capture production and value,2021 and 2024,province,kg and IDR,2021 converted from ton/thousand IDR; 2024 kept in kg/IDR,not a raw verbatim source file
-bps_region_master_jabar.csv,administrative regions,current reference,province and 27 kabupaten/kota,region code,source extract,verify code changes over time

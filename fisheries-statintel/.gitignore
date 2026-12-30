@@ -1,4 +1,0 @@
-.env\nsecrets/*\n!secrets/.gitkeep\narchive/*\n!archive/.gitkeep\nlogs/*\n!logs/.gitkeep\n
-kaggle/results/*
-!kaggle/results/.gitkeep\n
-.env

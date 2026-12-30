@@ -1,9 +1,0 @@
-﻿metric_code,region_scope,available_years,observation_count,eligible_for_2y_projection,reason
-fishers_count,province,2019;2020;2021;2022;2023;2024,6,yes_baseline_only,Perlu validasi rilis dan uji backtesting
-capture_volume_ton,province,2021;2024,2,no,Minimal 3 observasi tahunan dan seri tidak berurutan
-production_value_rp,province,2021;2024,2,no,Minimal 3 observasi tahunan dan seri tidak berurutan
-capture_volume_ton,district,2021,1,no,Hanya satu tahun tersedia
-production_value_rp,district,2021,1,no,Hanya satu tahun tersedia
-it_fisheries_index,province_and_district,,0,no,Data It belum tersedia
-ib_fisheries_index,province_and_district,,0,no,Data Ib belum tersedia
-ntn,province_and_district,,0,no,NTN perlu dihitung dari It dibagi Ib dikali 100
