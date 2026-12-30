@@ -1,0 +1,43 @@
+﻿services:
+  statintel-api:
+    build: .
+    container_name: fisheries-statintel-api
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8787
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@${POSTGRES_HOST}:${POSTGRES_PORT}/${POSTGRES_DB}
+      ARCHIVE_DIR: /app/archive
+    ports:
+      - "8787:8787"
+    volumes:
+      - ./archive:/app/archive
+      - ./logs:/app/logs
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    restart: unless-stopped
+    networks:
+      - ai-fisheries
+  statintel-dashboard:
+    build: .
+    container_name: fisheries-statintel-dashboard
+    command: streamlit run dashboard/Home.py --server.address 0.0.0.0 --server.port 8501
+    env_file: .env
+    environment:
+      STATINTEL_API_URL: http://statintel-api:8787
+    ports:
+      - "8501:8501"
+    depends_on:
+      - statintel-api
+    restart: unless-stopped
+    networks:
+      - ai-fisheries
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    container_name: fisheries-statintel-cloudflared
+    profiles: ["cloud"]
+    command: tunnel --no-autoupdate run --token 
+    restart: unless-stopped
+networks:
+  ai-fisheries:
+    external: true
+    name: ai-fisheries_default

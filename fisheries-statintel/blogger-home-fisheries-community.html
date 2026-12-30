@@ -1,0 +1,66 @@
+<section class="fai-community" aria-label="Profil administrator dan forum komunitas">
+  <style>
+    .fai-community{max-width:1120px;margin:24px auto;font-family:Arial,Helvetica,sans-serif;color:#17334b}
+    .fai-community *{box-sizing:border-box}
+    .fai-community-grid{display:grid;grid-template-columns:300px 1fr;gap:16px}
+    .fai-admin,.fai-forum{border:1px solid #dceaf0;border-radius:18px;background:#fff;box-shadow:0 8px 24px rgba(13,57,79,.08)}
+    .fai-admin{text-align:center;padding:22px}
+    .fai-admin img{width:220px;height:220px;object-fit:cover;border-radius:50%;border:5px solid #e5f3f5}
+    .fai-admin h2{margin:12px 0 4px;font-size:21px;color:#143b58}
+    .fai-admin .role{display:inline-block;padding:5px 10px;border-radius:999px;background:#087e89;color:#fff;font-size:12px;font-weight:bold}
+    .fai-admin p{font-size:13px;line-height:1.6;color:#5d7282}
+    .fai-forum{overflow:hidden}
+    .fai-forum-head{padding:16px 20px;color:#fff;background:linear-gradient(120deg,#073b68,#087d88)}
+    .fai-forum-head h2{margin:0 0 3px;font-size:20px}
+    .fai-forum-head p{margin:0;font-size:12px;opacity:.9}
+    .fai-forum-body{padding:18px 20px}
+    .fai-rules{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:12px 0 16px}
+    .fai-rule{padding:11px 12px;border-radius:10px;background:#eef7f9;font-size:13px}
+    .fai-rule strong{display:block;color:#087b86;margin-bottom:2px}
+    .fai-actions{display:flex;flex-wrap:wrap;gap:8px}
+    .fai-actions a{display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:9px 14px;border-radius:8px;text-decoration:none;font-size:13px;font-weight:bold}
+    .fai-primary{background:#087e89;color:#fff}
+    .fai-secondary{border:1px solid #087e89;color:#087e89}
+    .fai-ai{margin-top:16px;padding:0}
+    .fai-ai iframe{display:block;width:100%;height:760px;border:1px solid #dceaf0;border-radius:16px}
+    @media(max-width:720px){.fai-community-grid{grid-template-columns:1fr}.fai-admin img{width:180px;height:180px}.fai-rules{grid-template-columns:1fr}.fai-ai iframe{height:820px}}
+  </style>
+
+  <div class="fai-community-grid">
+    <aside class="fai-admin">
+      <img src="https://fisheries-ai.my.id/assets/bang-ikan-fishing-emblem.png" alt="Bang Ikan - emblem administrator">
+      <h2>Bang Ikan</h2>
+      <span class="role">Administrator</span>
+      <p>Mengelola pengetahuan perikanan, verifikasi sumber, dan diskusi komunitas Fisheries Intelligence.</p>
+    </aside>
+
+    <article class="fai-forum">
+      <header class="fai-forum-head">
+        <h2>Forum Diskusi Fisheries Intelligence</h2>
+        <p>Komunitas diskusi data, regulasi, jurnal, dan isu perikanan Indonesia.</p>
+      </header>
+      <div class="fai-forum-body">
+        <div class="fai-rules">
+          <div class="fai-rule"><strong>1. Sumber tercantum</strong>Gunakan URL sumber dan tahun untuk klaim faktual.</div>
+          <div class="fai-rule"><strong>2. Hormati peserta</strong>Tanpa SARA, pelecehan, spam, atau kata kasar.</div>
+          <div class="fai-rule"><strong>3. Bedakan status data</strong>Jangan menyebut data komunitas sebagai data resmi.</div>
+          <div class="fai-rule"><strong>4. Moderasi transparan</strong>Komentar off-topic atau menyesatkan dapat disunting atau dihapus.</div>
+        </div>
+        <div class="fai-actions">
+          <a class="fai-primary" href="#comments">Buka Forum Komentar</a>
+          <a class="fai-secondary" href="https://discord.com/app" target="_blank" rel="noopener noreferrer">Buka Komunitas Discord</a>
+          <a class="fai-secondary" href="https://fisheries-ai.my.id/widget" target="_blank" rel="noopener noreferrer">Buka Mesin Pencari AI</a>
+        </div>
+      </div>
+    </article>
+  </div>
+
+  <div class="fai-ai">
+    <iframe
+      src="https://fisheries-ai.my.id/widget"
+      title="Mesin Pencari AI Fisheries Intelligence"
+      loading="lazy"
+      referrerpolicy="strict-origin-when-cross-origin"
+    ></iframe>
+  </div>
+</section>

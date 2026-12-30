@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 300" role="img" aria-labelledby="title description">
+  <title id="title">Fisheries Intelligence</title>
+  <desc id="description">Ilustrasi ikan dan gelombang laut untuk dashboard perikanan.</desc>
+  <defs>
+    <linearGradient id="ocean" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#073b5c"/>
+      <stop offset="0.55" stop-color="#087e8b"/>
+      <stop offset="1" stop-color="#25a18e"/>
+    </linearGradient>
+    <linearGradient id="fish" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f8c56a"/>
+      <stop offset="1" stop-color="#f28f3b"/>
+    </linearGradient>
+  </defs>
+  <rect width="1440" height="300" rx="26" fill="url(#ocean)"/>
+  <circle cx="1260" cy="52" r="20" fill="#d9f3f0" opacity=".8"/>
+  <circle cx="1195" cy="95" r="7" fill="#d9f3f0" opacity=".55"/>
+  <circle cx="1320" cy="118" r="11" fill="#d9f3f0" opacity=".6"/>
+  <path d="M0 220c170-64 300 48 470-2s290-47 450 8 324 9 520-34v108H0z" fill="#032f49" opacity=".48"/>
+  <path d="M0 250c210-46 315 28 505-5s322-27 489 10 280 1 446-26v71H0z" fill="#021f36" opacity=".42"/>
+  <g transform="translate(1030 91)">
+    <path d="M24 64C65 13 145 8 211 47c-66 63-146 60-187 17L0 90V35z" fill="url(#fish)"/>
+    <path d="M100 31 130 0l17 30M104 85l32 29 15-31" fill="#f8c56a"/>
+    <circle cx="177" cy="49" r="5" fill="#073b5c"/>
+    <path d="M57 64c35 0 57 3 84 1" fill="none" stroke="#fff1d2" stroke-width="4" stroke-linecap="round" opacity=".75"/>
+  </g>
+  <g transform="translate(1190 178) scale(.5)">
+    <path d="M24 64C65 13 145 8 211 47c-66 63-146 60-187 17L0 90V35z" fill="#d9f3f0" opacity=".9"/>
+    <circle cx="177" cy="49" r="5" fill="#073b5c"/>
+  </g>
+  <text x="78" y="126" fill="#ffffff" font-family="Segoe UI, Arial, sans-serif" font-size="46" font-weight="700">Fisheries Intelligence</text>
+  <text x="81" y="171" fill="#d9f3f0" font-family="Segoe UI, Arial, sans-serif" font-size="21">Data perikanan Indonesia • statistik • tren produksi</text>
+</svg>

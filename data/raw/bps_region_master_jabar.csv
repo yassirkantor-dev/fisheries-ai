@@ -1,0 +1,29 @@
+﻿region_code,region_name,region_type,parent_region_code
+32,Jawa Barat,province,
+3201,Kabupaten Bogor,regency,32
+3202,Kabupaten Sukabumi,regency,32
+3203,Kabupaten Cianjur,regency,32
+3204,Kabupaten Bandung,regency,32
+3205,Kabupaten Garut,regency,32
+3206,Kabupaten Tasikmalaya,regency,32
+3207,Kabupaten Ciamis,regency,32
+3208,Kabupaten Kuningan,regency,32
+3209,Kabupaten Cirebon,regency,32
+3210,Kabupaten Majalengka,regency,32
+3211,Kabupaten Sumedang,regency,32
+3212,Kabupaten Indramayu,regency,32
+3213,Kabupaten Subang,regency,32
+3214,Kabupaten Purwakarta,regency,32
+3215,Kabupaten Karawang,regency,32
+3216,Kabupaten Bekasi,regency,32
+3217,Kabupaten Bandung Barat,regency,32
+3218,Kabupaten Pangandaran,regency,32
+3271,Kota Bogor,city,32
+3272,Kota Sukabumi,city,32
+3273,Kota Bandung,city,32
+3274,Kota Cirebon,city,32
+3275,Kota Bekasi,city,32
+3276,Kota Depok,city,32
+3277,Kota Cimahi,city,32
+3278,Kota Tasikmalaya,city,32
+3279,Kota Banjar,city,32

@@ -1,0 +1,124 @@
+services:
+  statintel-api:
+    build: .
+    container_name: fisheries-statintel-api
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8787
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@${POSTGRES_HOST}:${POSTGRES_PORT}/${POSTGRES_DB}
+      ARCHIVE_DIR: /app/archive
+      FISHERIES_DOWNLOAD_DIR: /app/downloads/raw
+      FISHERIES_INCOMING_DIR: /app/incoming
+      KAGGLE_RESULTS_DIR: /app/kaggle/results
+      SEARXNG_URL: http://fisheries-searxng:8080/search
+      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://host.docker.internal:11434}
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-qwen2.5:7b}
+      AUTH_SECRET_KEY: ${AUTH_SECRET_KEY:-}
+      BOOTSTRAP_ADMIN_TOKEN: ${BOOTSTRAP_ADMIN_TOKEN:-}
+      SERVICE_API_TOKEN: ${SERVICE_API_TOKEN:-}
+      AUTO_INGEST_TOKEN: ${AUTO_INGEST_TOKEN:-}
+      DISCORD_SERVICE_TOKEN: ${DISCORD_SERVICE_TOKEN:-}
+      AUTH_DASHBOARD_URL: ${AUTH_DASHBOARD_URL:-}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_FROM: ${SMTP_FROM:-}
+      SMTP_USE_SSL: ${SMTP_USE_SSL:-false}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      GOOGLE_REDIRECT_URI: ${GOOGLE_REDIRECT_URI:-}
+      DISCORD_CLIENT_ID: ${DISCORD_CLIENT_ID:-}
+      DISCORD_CLIENT_SECRET: ${DISCORD_CLIENT_SECRET:-}
+      DISCORD_REDIRECT_URI: ${DISCORD_REDIRECT_URI:-}
+      DISCORD_BOT_TOKEN: ${DISCORD_BOT_TOKEN:-}
+      DISCORD_GUILD_ID: ${DISCORD_GUILD_ID:-}
+      DISCORD_FORUM_CHANNEL_ID: ${DISCORD_FORUM_CHANNEL_ID:-}
+      DISCORD_FORUM_WEBHOOK_URL: ${DISCORD_FORUM_WEBHOOK_URL:-}
+      DISCORD_INVITE_URL: ${DISCORD_INVITE_URL:-https://discord.com/app}
+      DISCORD_ROLE_ADMINISTRATOR_ID: ${DISCORD_ROLE_ADMINISTRATOR_ID:-}
+      DISCORD_ROLE_CRUE_ID: ${DISCORD_ROLE_CRUE_ID:-}
+      DISCORD_ROLE_USER_ID: ${DISCORD_ROLE_USER_ID:-}
+    ports:
+      - "127.0.0.1:8787:8787"
+    volumes:
+      - ./archive:/app/archive
+      - ../data/raw:/app/downloads/raw:ro
+      - ./incoming:/app/incoming:ro
+      - ./kaggle/results:/app/kaggle/results
+      - ./logs:/app/logs
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    restart: unless-stopped
+    networks:
+      - statintel
+
+  statintel-dashboard:
+    build: .
+    container_name: fisheries-statintel-dashboard
+    command: streamlit run dashboard/Home.py --server.address 0.0.0.0 --server.port 8501 --server.headless true
+    environment:
+      STATINTEL_API_URL: http://statintel-api:8787
+    ports:
+      - "127.0.0.1:8501:8501"
+    depends_on:
+      - statintel-api
+    restart: unless-stopped
+    networks:
+      - statintel
+
+  statintel-public-report:
+    build: .
+    container_name: fisheries-statintel-public-report
+    command: uvicorn app.public_report_proxy:app --host 0.0.0.0 --port 8790
+    environment:
+      INTERNAL_REPORT_URL: http://statintel-api:8787/public/ai-report/latest
+      INTERNAL_IFRKS_URL: http://statintel-api:8787/public/ifrks/query
+      INTERNAL_FORUM_URL: http://statintel-api:8787/public/forum
+      BLOGGER_ORIGIN: https://fisheries-ai.blogspot.com
+      GITHUB_PAGES_ORIGIN: ${GITHUB_PAGES_ORIGIN:-https://yassirkantor-dev.github.io}
+      DISCORD_INVITE_URL: ${DISCORD_INVITE_URL:-https://discord.com/app}
+    ports:
+      - "127.0.0.1:8790:8790"
+    depends_on:
+      - statintel-api
+    restart: unless-stopped
+    networks:
+      - statintel
+
+  discord-bot:
+    build: .
+    container_name: fisheries-statintel-discord-bot
+    command: python -m app.discord_bot
+    profiles: ["discord"]
+    environment:
+      STATINTEL_API_URL: http://statintel-api:8787
+      DISCORD_BOT_TOKEN: ${DISCORD_BOT_TOKEN:-}
+      DISCORD_SERVICE_TOKEN: ${DISCORD_SERVICE_TOKEN:-}
+      DISCORD_GUILD_ID: ${DISCORD_GUILD_ID:-}
+      DISCORD_FORUM_CHANNEL_ID: ${DISCORD_FORUM_CHANNEL_ID:-}
+      DISCORD_INVITE_URL: ${DISCORD_INVITE_URL:-https://discord.com/app}
+    depends_on:
+      - statintel-api
+    restart: unless-stopped
+    networks:
+      - statintel
+
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    container_name: fisheries-statintel-cloudflared
+    profiles: ["cloud"]
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${CLOUDFLARE_TUNNEL_TOKEN:-}
+    depends_on:
+      - statintel-api
+      - statintel-dashboard
+      - statintel-public-report
+    restart: unless-stopped
+    networks:
+      - statintel
+
+networks:
+  statintel:
+    external: true
+    name: ai-fisheries_default

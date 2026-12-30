@@ -1,0 +1,82 @@
+
+services:
+  postgres:
+    image: postgres:16
+    container_name: fisheries-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "127.0.0.1:5432:5432"
+
+  n8n:
+    image: docker.n8n.io/n8nio/n8n
+    container_name: fisheries-n8n
+    restart: unless-stopped
+    environment:
+      DB_TYPE: postgresdb
+      DB_POSTGRESDB_HOST: ${N8N_DB_HOST:-postgres}
+      DB_POSTGRESDB_PORT: 5432
+      DB_POSTGRESDB_DATABASE: ${POSTGRES_DB}
+      DB_POSTGRESDB_USER: ${POSTGRES_USER}
+      DB_POSTGRESDB_PASSWORD: ${POSTGRES_PASSWORD}
+      N8N_ENCRYPTION_KEY: ${N8N_ENCRYPTION_KEY}
+      EXECUTIONS_DATA_SAVE_ON_SUCCESS: "none"
+      EXECUTIONS_DATA_SAVE_ON_ERROR: "none"
+      EXECUTIONS_DATA_SAVE_ON_PROGRESS: "false"
+      EXECUTIONS_DATA_SAVE_MANUAL_EXECUTIONS: "false"
+      N8N_SECURE_COOKIE: ${N8N_SECURE_COOKIE:-true}
+      N8N_HOST: ${N8N_HOST:-n8n.fisheries-ai.my.id}
+      N8N_PROTOCOL: ${N8N_PROTOCOL:-https}
+      N8N_EDITOR_BASE_URL: ${N8N_EDITOR_BASE_URL:-https://n8n.fisheries-ai.my.id/}
+      WEBHOOK_URL: ${N8N_WEBHOOK_URL:-https://n8n.fisheries-ai.my.id/}
+      N8N_PROXY_HOPS: ${N8N_PROXY_HOPS:-1}
+      GENERIC_TIMEZONE: Asia/Jakarta
+      TZ: Asia/Jakarta
+    ports:
+      - "127.0.0.1:5678:5678"
+    volumes:
+      - n8n_data:/home/node/.n8n
+      - C:/AI-Fisheries/fisheries-statintel/incoming:/files/incoming:ro
+    depends_on:
+      - postgres
+
+  searxng:
+    image: docker.io/searxng/searxng:latest
+    container_name: fisheries-searxng
+    restart: unless-stopped
+    environment:
+      SEARXNG_BASE_URL: http://localhost:8888/
+      SEARXNG_SECRET: ${SEARXNG_SECRET:?SEARXNG_SECRET must be set in the project .env}
+      SEARXNG_LIMITER: "false"
+    ports:
+      - "127.0.0.1:8888:8080"
+    volumes:
+      - ./searxng:/etc/searxng
+
+  tika:
+    image: apache/tika:3.2.3.0
+    container_name: fisheries-tika
+    restart: unless-stopped
+    expose:
+      - "9998"
+
+  metabase:
+    image: metabase/metabase:latest
+    container_name: fisheries-metabase
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:3000:3000"
+    volumes:
+      - metabase_data:/metabase-data
+    environment:
+      MB_DB_FILE: /metabase-data/metabase.db
+
+volumes:
+  postgres_data:
+  n8n_data:
+  metabase_data:

@@ -1,0 +1,216 @@
+{
+  "name": "WF01_AI_FISHERIES_DATA_INGESTION",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "a1d8f1a1-3c5b-4d1e-9b01-000000000001",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        240,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "fileSelector": "/files/incoming/**/*.{csv,xlsx}",
+        "options": {
+          "dataPropertyName": "data"
+        }
+      },
+      "id": "a1d8f1a1-3c5b-4d1e-9b01-000000000002",
+      "name": "Read Incoming CSV and XLSX",
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1.1,
+      "position": [
+        460,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": false,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "a1d8f1a1-3c5b-4d1e-9b01-000000000003",
+              "leftValue": "={{ ($binary.data.fileName || '').toLowerCase().endsWith('.csv') }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "a1d8f1a1-3c5b-4d1e-9b01-000000000004",
+      "name": "Detect CSV",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        680,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "csv",
+        "binaryPropertyName": "data",
+        "options": {
+          "headerRow": true
+        }
+      },
+      "id": "a1d8f1a1-3c5b-4d1e-9b01-000000000005",
+      "name": "Extract CSV",
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1.1,
+      "position": [
+        900,
+        180
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "xlsx",
+        "binaryPropertyName": "data",
+        "options": {
+          "headerRow": true
+        }
+      },
+      "id": "a1d8f1a1-3c5b-4d1e-9b01-000000000006",
+      "name": "Extract XLSX",
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1.1,
+      "position": [
+        900,
+        420
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const source = $('Read Incoming CSV and XLSX').item;\nconst fileName = source.binary?.data?.fileName || 'unknown_file';\nconst rows = $input.all();\n\nif (!rows.length) {\n  throw new Error(`File ${fileName} contains no data rows.`);\n}\n\nreturn rows.map((item, index) => {\n  const row = item.json || {};\n  const keys = Object.keys(row);\n  if (!keys.length) {\n    throw new Error(`Empty row ${index + 1} in ${fileName}`);\n  }\n  const normalized = {};\n  for (const [key, value] of Object.entries(row)) {\n    const cleanKey = String(key).trim();\n    if (!cleanKey) continue;\n    normalized[cleanKey] = typeof value === 'string' ? value.trim() : value;\n  }\n  return {\n    json: {\n      source_file: fileName,\n      row_number: index + 1,\n      row_data: normalized,\n      imported_at: new Date().toISOString()\n    }\n  };\n});"
+      },
+      "id": "a1d8f1a1-3c5b-4d1e-9b01-000000000007",
+      "name": "Normalize Rows to JSON",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1130,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "INSERT INTO fisheries_data.ingestion_staging (source_file, row_number, row_data, imported_at) VALUES ($1, $2, $3::jsonb, NOW()) ON CONFLICT (source_file, row_number) DO UPDATE SET row_data = EXCLUDED.row_data, imported_at = NOW();",
+        "options": {
+          "queryReplacement": "={{ [$json.source_file, $json.row_number, JSON.stringify($json.row_data)] }}"
+        }
+      },
+      "id": "a1d8f1a1-3c5b-4d1e-9b01-000000000008",
+      "name": "Insert into PostgreSQL Staging",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        1370,
+        300
+      ],
+      "credentials": {
+        "postgres": {
+          "name": "Fisheries PostgreSQL"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "Read Incoming CSV and XLSX",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Incoming CSV and XLSX": {
+      "main": [
+        [
+          {
+            "node": "Detect CSV",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Detect CSV": {
+      "main": [
+        [
+          {
+            "node": "Extract CSV",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Extract XLSX",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract CSV": {
+      "main": [
+        [
+          {
+            "node": "Normalize Rows to JSON",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract XLSX": {
+      "main": [
+        [
+          {
+            "node": "Normalize Rows to JSON",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Rows to JSON": {
+      "main": [
+        [
+          {
+            "node": "Insert into PostgreSQL Staging",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "tags": []
+}

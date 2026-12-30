@@ -1,0 +1,105 @@
+{
+  "id": "IFRKSGateway01",
+  "name": "IFRKS - Integrated Fisheries Agent Gateway",
+  "active": true,
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "fisheries-ifrks",
+        "authentication": "headerAuth",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "ifrks-webhook",
+      "name": "Open WebUI IFRKS",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [220, 400],
+      "webhookId": "fisheries-ifrks",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "9e0487e3-63c9-4a77-8c04-772d96fbeb8d",
+          "name": "Open WebUI Fisheries Search Auth"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const incoming = $('Open WebUI IFRKS').first().json;\nconst body = incoming.body ?? incoming;\nconst question = String(body.question ?? body.query ?? '').trim().slice(0, 1000);\nif (!question) throw new Error('Provide a non-empty fisheries question');\nconst allowedRegions = ['international','indonesia','jawa_barat','kabupaten_kota_jawa_barat'];\nconst region = allowedRegions.includes(body.region) ? body.region : 'indonesia';\nconst district = body.district ? String(body.district).trim().slice(0, 100) : null;\nconst periodStart = Number.isInteger(body.period_start) ? body.period_start : null;\nconst periodEnd = Number.isInteger(body.period_end) ? body.period_end : null;\nconst dataTypes = Array.isArray(body.data_types) ? body.data_types : ['statistics','research'];\nconst sourceTypes = Array.isArray(body.source_types) ? body.source_types : ['government','research','kaggle'];\nreturn [{ json: { question, region, district, period_start: periodStart, period_end: periodEnd, data_types: dataTypes, source_types: sourceTypes } }];"
+      },
+      "id": "ifrks-prepare",
+      "name": "Prepare IFRKS Request",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [460, 400]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://fisheries-statintel-api:8787/automation/ifrks/query",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json) }}",
+        "options": {
+          "timeout": 240000
+        }
+      },
+      "id": "ifrks-api",
+      "name": "IFRKS API - Agent 1, 2, and 3",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [700, 400],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "StatIntelAuth01",
+          "name": "StatIntel Automation API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const result = $input.first().json;\nif (!result || typeof result !== 'object') throw new Error('IFRKS returned an invalid response');\nif (!result.status || !result.answer) throw new Error('IFRKS response is incomplete');\nreturn [{ json: result }];"
+      },
+      "id": "ifrks-validate",
+      "name": "Validate IFRKS Response",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [940, 400]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify($json) }}",
+        "options": {}
+      },
+      "id": "ifrks-response",
+      "name": "Respond to Open WebUI",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [1180, 400]
+    }
+  ],
+  "connections": {
+    "Open WebUI IFRKS": {
+      "main": [[{"node":"Prepare IFRKS Request","type":"main","index":0}]]
+    },
+    "Prepare IFRKS Request": {
+      "main": [[{"node":"IFRKS API - Agent 1, 2, and 3","type":"main","index":0}]]
+    },
+    "IFRKS API - Agent 1, 2, and 3": {
+      "main": [[{"node":"Validate IFRKS Response","type":"main","index":0}]]
+    },
+    "Validate IFRKS Response": {
+      "main": [[{"node":"Respond to Open WebUI","type":"main","index":0}]]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Jakarta"
+  }
+}
