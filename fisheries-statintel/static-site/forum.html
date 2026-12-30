@@ -35,6 +35,8 @@
     .status{background:#eef8f9;color:#315d68}
     .thread{margin-top:12px;padding:15px;border:1px solid var(--line);border-radius:14px;background:#fff}
     .thread h3{margin:0 0 5px;color:#0b4f6b}
+    .topic-badge{display:inline-block;margin-bottom:8px;padding:4px 9px;border-radius:999px;background:#e4f5f4;color:#087e89;font-size:12px;font-weight:700}
+    .theme-filter{margin:0 0 12px}
     .meta{font-size:12px;color:var(--muted)}
     .body{margin:10px 0;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere}
     .reply{margin:9px 0 0 12px;padding:10px;border-left:3px solid #78bac3;background:#f7fbfc}
@@ -53,7 +55,7 @@
   <main>
     <header class="hero">
       <h1>Forum Komunitas Fisheries AI</h1>
-      <p>Ajukan pertanyaan atau topik, lalu lanjutkan tanya jawab dua arah melalui balasan anggota. Diskusi disimpan pada layanan Fisheries AI dan dapat diteruskan ke Discord jika integrasi server tersedia.</p>
+      <p>Bagikan pertanyaan dan wawasan tentang perikanan tangkap, budidaya, pengolahan, konservasi laut, kebijakan, dan riset. Setiap topik dapat ditanggapi dan dibalas kembali dalam tanya jawab dua arah.</p>
       <a class="discord" href="https://discord.gg/rvCpTqZzB" target="_blank" rel="noopener noreferrer">Gabung ke Discord</a>
     </header>
     <div class="layout">
@@ -71,9 +73,29 @@
           </ul>
           <label class="accept"><input id="terms-accepted" type="checkbox"> Saya telah membaca dan menyetujui syarat dan ketentuan forum.</label>
         </details>
+        <label class="theme-filter">Pilih tema diskusi
+          <select id="theme-filter" aria-label="Filter tema diskusi">
+            <option value="all">Semua tema</option>
+            <option>Perikanan Tangkap</option>
+            <option>Budidaya</option>
+            <option>Pengolahan &amp; Pemasaran</option>
+            <option>Kelautan &amp; Konservasi</option>
+            <option>Kebijakan &amp; Regulasi</option>
+            <option>Teknologi &amp; Riset</option>
+            <option>Umum</option>
+          </select>
+        </label>
         <form id="thread-form" class="compose">
+          <select id="topic" required aria-label="Tema diskusi">
+            <option>Perikanan Tangkap</option>
+            <option>Budidaya</option>
+            <option>Pengolahan &amp; Pemasaran</option>
+            <option>Kelautan &amp; Konservasi</option>
+            <option>Kebijakan &amp; Regulasi</option>
+            <option>Teknologi &amp; Riset</option>
+          </select>
           <input id="author" maxlength="80" minlength="2" required placeholder="Nama Anda" aria-label="Nama Anda">
-          <input id="title" maxlength="160" minlength="3" required placeholder="Judul diskusi" aria-label="Judul diskusi">
+          <input id="title" maxlength="130" minlength="3" required placeholder="Judul diskusi" aria-label="Judul diskusi">
           <textarea id="body" maxlength="3000" minlength="3" required placeholder="Tulis topik atau pertanyaan. Sertakan tautan sumber bila ada." aria-label="Isi diskusi"></textarea>
           <button id="submit-thread" type="submit">Publikasikan Topik</button>
         </form>
@@ -96,6 +118,16 @@
     const threadForm = document.getElementById("thread-form");
     const submitThread = document.getElementById("submit-thread");
     const termsAccepted = document.getElementById("terms-accepted");
+    const themeFilter = document.getElementById("theme-filter");
+    const categories = [
+      "Perikanan Tangkap",
+      "Budidaya",
+      "Pengolahan & Pemasaran",
+      "Kelautan & Konservasi",
+      "Kebijakan & Regulasi",
+      "Teknologi & Riset"
+    ];
+    let allThreads = [];
 
     function textNode(tag, className, text) {
       const node = document.createElement(tag);
@@ -156,16 +188,29 @@
       return form;
     }
 
+    function threadTopic(title) {
+      const match = /^\[([^\]]+)\]\s*/.exec(title || "");
+      return match && categories.includes(match[1])
+        ? {category: match[1], title: title.slice(match[0].length)}
+        : {category: "Umum", title: title || "Topik tanpa judul"};
+    }
+
     function renderThreads(items) {
       threads.replaceChildren();
-      if (!items.length) {
-        threads.appendChild(textNode("p", "side-note", "Belum ada topik. Jadilah yang pertama memulai diskusi."));
+      const visibleThreads = items.filter(thread => {
+        const topic = threadTopic(thread.title);
+        return themeFilter.value === "all" || topic.category === themeFilter.value;
+      });
+      if (!visibleThreads.length) {
+        threads.appendChild(textNode("p", "side-note", "Belum ada topik untuk tema ini. Mulai diskusi baru atau pilih tema lain."));
         return;
       }
-      items.forEach(thread => {
+      visibleThreads.forEach(thread => {
+        const topic = threadTopic(thread.title);
         const card = document.createElement("article");
         card.className = "thread";
-        card.appendChild(textNode("h3", "", thread.title));
+        card.appendChild(textNode("span", "topic-badge", topic.category));
+        card.appendChild(textNode("h3", "", topic.title));
         card.appendChild(textNode("div", "meta", "oleh " + thread.author_name));
         card.appendChild(textNode("div", "body", thread.body));
         (thread.replies || []).forEach(reply => {
@@ -187,7 +232,8 @@
       try {
         const payload = await apiRequest("/forum/threads");
         if (!Array.isArray(payload.threads)) throw new Error("Format daftar diskusi tidak valid.");
-        renderThreads(payload.threads);
+        allThreads = payload.threads;
+        renderThreads(allThreads);
         statusBox.textContent = "Diskusi terbaru telah dimuat.";
       } catch (error) {
         errorBox.textContent = error.message;
@@ -211,7 +257,7 @@
           headers: {"Content-Type": "application/json"},
           body: JSON.stringify({
             author_name: document.getElementById("author").value,
-            title: document.getElementById("title").value,
+            title: "[" + document.getElementById("topic").value + "] " + document.getElementById("title").value,
             body: document.getElementById("body").value
           })
         });
@@ -225,6 +271,7 @@
       }
     });
 
+    themeFilter.addEventListener("change", () => renderThreads(allThreads));
     loadThreads();
   </script>
 </body>
