@@ -11,8 +11,8 @@
     body:before{content:"";position:fixed;inset:0;z-index:-2;background:linear-gradient(180deg,#dcf7f7 0,#f6fbfc 55%,#eff8f9)}
     .bubbles{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden}.bubble{position:absolute;bottom:-80px;width:26px;height:26px;border:2px solid #ffffffaa;border-radius:50%;animation:bubble 14s infinite ease-in}.bubble:nth-child(2){left:18%;width:18px;animation-delay:3s}.bubble:nth-child(3){left:73%;width:42px;animation-delay:7s}.bubble:nth-child(4){left:88%;animation-delay:10s}
     @keyframes bubble{to{transform:translateY(-110vh) translateX(40px);opacity:0}}
-    .nav{position:sticky;top:0;z-index:30;display:flex;justify-content:center;gap:8px;padding:9px 12px;background:#052f49dd;backdrop-filter:blur(12px)}
-    .nav a{display:flex;align-items:center;min-height:42px;padding:9px 16px;border-radius:999px;text-decoration:none;font-weight:700;color:#fff}.nav a.active{background:var(--gold);color:#052f49}.nav a:hover{background:#ffffff22}
+    .nav{position:sticky;top:0;z-index:30;display:flex;justify-content:flex-start;gap:8px;padding:9px 12px;background:#052f49dd;backdrop-filter:blur(12px);overflow-x:auto;white-space:nowrap}
+    .nav a{display:flex;flex:0 0 auto;align-items:center;min-height:42px;padding:9px 16px;border-radius:999px;text-decoration:none;font-weight:700;color:#fff}.nav a.active{background:var(--gold);color:#052f49}.nav a:hover{background:#ffffff22}
     main{max-width:1180px;margin:18px auto 60px;padding:0 14px}
     .hero{position:relative;min-height:330px;display:grid;grid-template-columns:1fr 280px;gap:24px;align-items:center;padding:34px;border-radius:26px;color:#fff;background:linear-gradient(120deg,#052f49,#087b88 58%,#10aeb2);box-shadow:0 18px 45px #073b6828;overflow:hidden}
     .hero:before{content:"";position:absolute;width:520px;height:520px;right:-190px;top:-230px;border:2px solid #ffffff25;border-radius:50%;box-shadow:0 0 0 55px #ffffff10,0 0 0 110px #ffffff08}
@@ -32,7 +32,7 @@
 </head>
 <body>
   <div class="bubbles"><i class="bubble"></i><i class="bubble"></i><i class="bubble"></i><i class="bubble"></i></div>
-  <nav class="nav"><a href="./">Mesin Pencari AI</a><a class="active" href="./dashboard.html">Dashboard Data</a><a href="./forum.html">Forum</a></nav>
+  <nav class="nav" aria-label="Navigasi utama"><a href="./">Beranda</a><a href="./#data">Data Statistik</a><a href="./#produksi">Produksi</a><a href="./#nilai">Nilai Produksi</a><a href="./#nelayan">Nelayan</a><a href="./#wilayah">Wilayah</a><a href="./#hukum">Dasar Hukum</a><a href="./#lainnya">Data Lainnya</a><a href="./#pencarian">Pencarian AI</a><a class="active" href="./dashboard.html">Dashboard</a><a href="./forum.html">Forum</a></nav>
   <main>
     <section class="hero">
       <div>

@@ -9,8 +9,8 @@
     :root{--navy:#052f49;--teal:#008f95;--gold:#ffc857;--ink:#12364a;--muted:#66808f;--paper:#f3fafb;--line:#dcecef}
     *{box-sizing:border-box}
     body{margin:0;font-family:Inter,Arial,sans-serif;background:var(--paper);color:var(--ink)}
-    .nav{position:sticky;top:0;z-index:5;display:flex;justify-content:center;gap:8px;padding:9px 12px;background:#052f49}
-    .nav a{display:flex;align-items:center;min-height:42px;padding:9px 16px;border-radius:999px;text-decoration:none;font-weight:700;color:#fff}
+    .nav{position:sticky;top:0;z-index:5;display:flex;justify-content:flex-start;gap:8px;padding:9px 12px;background:#052f49;overflow-x:auto;white-space:nowrap}
+    .nav a{display:flex;flex:0 0 auto;align-items:center;min-height:42px;padding:9px 16px;border-radius:999px;text-decoration:none;font-weight:700;color:#fff}
     .nav a.active{background:var(--gold);color:var(--navy)}
     main{max-width:1120px;margin:20px auto 60px;padding:0 14px}
     .hero,.card{border:1px solid var(--line);border-radius:20px;background:#fff;box-shadow:0 8px 24px #12364a0c}
@@ -48,7 +48,15 @@
 </head>
 <body>
   <nav class="nav">
-    <a href="./">Mesin Pencari AI</a>
+    <a href="./">Beranda</a>
+    <a href="./#data">Data Statistik</a>
+    <a href="./#produksi">Produksi</a>
+    <a href="./#nilai">Nilai Produksi</a>
+    <a href="./#nelayan">Nelayan</a>
+    <a href="./#wilayah">Wilayah</a>
+    <a href="./#hukum">Dasar Hukum</a>
+    <a href="./#lainnya">Data Lainnya</a>
+    <a href="./#pencarian">Pencarian AI</a>
     <a href="./dashboard.html">Dashboard</a>
     <a class="active" href="./forum.html">Forum</a>
   </nav>
