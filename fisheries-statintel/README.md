@@ -58,7 +58,14 @@ Get-Content .\sql\004_statintel_observations_view.sql -Raw | docker exec -i fish
 Get-Content .\sql\005_public_ai_reports.sql -Raw | docker exec -i fisheries-postgres psql -U fisheries -d fisheries
 Get-Content .\sql\008_public_site_content.sql -Raw | docker exec -i fisheries-statintel-api python -c "import os,sys,psycopg; conn=psycopg.connect(os.environ['DATABASE_URL'], autocommit=True); conn.execute(sys.stdin.read(), prepare=False); conn.close()"
 Get-Content .\sql\009_forum_membership.sql -Raw | docker exec -i fisheries-postgres psql -U fisheries -d fisheries
+Get-Content .\sql\010_jabar_capture_regional.sql -Raw | docker exec -i fisheries-postgres psql -U fisheries -d fisheries
 docker compose -p fisheries-statintel up -d --build
+```
+
+Migration `010_jabar_capture_regional.sql` imports the regional BPS Jawa Barat 2021 capture snapshot and the KKP 2019–2024 province-level fisher series. The NTN regional dataset remains PENDING until official numeric values are available for kabupaten/kota or subsector comparison. Rebuild the migration reproducibly with:
+
+```powershell
+node .\kaggle\import_jabar_capture.js
 ```
 
 The public site-content migration seeds the fisheries navigation, topic cards, and legal references in PostgreSQL. The public API exposes only published rows through `/public/site-content`; apply the migration before deploying the API and same-origin Worker.
