@@ -1,0 +1,833 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Forum diskusi data, penelitian, dan kebijakan perikanan Fisheries AI.">
+  <title>Forum Komunitas | Fisheries AI</title>
+  <script src="./api-config.js?v=20261231"></script>
+  <script src="./site.js" defer></script>
+  <style>
+    :root{--navy:#052f49;--teal:#008f95;--gold:#ffc857;--ink:#12364a;--muted:#66808f;--paper:#f3fafb;--line:#dcecef}
+    *{box-sizing:border-box}
+    body{margin:0;font-family:Inter,Arial,sans-serif;background:var(--paper);color:var(--ink)}
+    .nav{position:sticky;top:0;z-index:5;display:flex;justify-content:flex-start;flex-wrap:wrap;gap:8px;padding:9px 12px;background:#052f49}
+    .nav a{display:flex;flex:0 0 auto;align-items:center;min-height:42px;padding:9px 16px;border-radius:999px;text-decoration:none;font-weight:700;color:#fff}
+    .nav a.active{background:var(--gold);color:var(--navy)}
+    .nav-group{position:relative;display:flex;align-items:center}.nav-group summary{display:flex;align-items:center;gap:8px;min-height:42px;padding:9px 16px;border-radius:999px;color:#fff;cursor:pointer;font-weight:700;list-style:none}.nav-group summary::-webkit-details-marker{display:none}.nav-group summary:after{content:"+";color:var(--gold)}.nav-group[open] summary:after{content:"-"}.nav-group summary:hover,.nav-group summary:focus-visible{background:#ffffff22}
+    .nav-menu{position:absolute;top:calc(100% + 8px);left:0;z-index:10;display:none;width:250px;max-width:calc(100vw - 28px);padding:8px;border:1px solid var(--line);border-radius:14px;background:#fff;box-shadow:0 14px 34px #052f4940}.nav-group[open] .nav-menu{display:grid;gap:3px}.nav-menu strong{padding:8px 10px 3px;color:var(--muted);font-size:10px;letter-spacing:.08em;text-transform:uppercase}.nav .nav-menu a{width:100%;min-height:36px;padding:8px 10px;border-radius:8px;color:var(--navy);font-size:13px}.nav .nav-menu a:hover,.nav .nav-menu a:focus-visible{background:#e8f5f5}.nav-menu-status{grid-column:1/-1;margin:4px 8px 6px;color:var(--muted);font-size:11px;line-height:1.4}.nav-menu-status[data-state="error"]{color:#8b5b19}
+    main{max-width:1120px;margin:20px auto 60px;padding:0 14px}
+    .hero,.card{border:1px solid var(--line);border-radius:20px;background:#fff;box-shadow:0 8px 24px #12364a0c}
+    .hero{display:grid;grid-template-columns:minmax(0,1fr) 210px;gap:20px;align-items:center;padding:28px;color:#fff;background:linear-gradient(120deg,#052f49,#087b88 60%,#10aeb2)}
+    .hero-copy{min-width:0}.hero-logo{grid-column:2;grid-row:1;width:210px;height:210px;object-fit:contain;filter:drop-shadow(0 14px 18px #001d2a66);animation:float 4s ease-in-out infinite}@keyframes float{50%{transform:translateY(-8px) rotate(1deg)}}
+    .hero h1{margin:0 0 8px;font-size:clamp(28px,4vw,42px)}
+    .hero p{max-width:720px;margin:0;line-height:1.6}
+    .discord,.facebook-share{display:inline-block;margin:16px 6px 0 0;padding:11px 15px;border-radius:10px;background:#fff;text-decoration:none;font-weight:700}.discord{color:#5865f2}.facebook-share{color:#1877f2}
+    .post-actions{display:flex;flex-wrap:wrap;gap:4px;margin:5px 0;padding:4px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+    .post-actions .post-action{display:inline-flex;flex:0 0 30px;align-items:center;justify-content:center;min-height:28px;width:30px;height:28px;padding:4px;border:0;border-radius:7px;background:transparent;color:var(--muted);font:inherit;font-size:16px;line-height:1;font-weight:700;text-decoration:none;cursor:pointer}
+    .post-actions .post-action:hover,.post-actions .post-action:focus-visible{background:#f1f5f7;color:var(--navy)}
+    .post-actions .post-action.is-liked{background:#eef5ff;color:#1877f2}
+    .post-actions .share-post{color:#1877f2}
+    .post-actions .post-action svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+    .layout{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(270px,.6fr);gap:14px;margin-top:14px;align-items:start}
+    .card{padding:20px}.card h2{margin:0 0 12px;color:#0b4f6b}
+    .compose,.reply-form{display:grid;gap:9px}
+    input,textarea,button{width:100%;border:1px solid #b8d5dc;border-radius:9px;padding:11px;font:inherit}
+    textarea{min-height:110px;resize:vertical}
+    button{border:0;background:var(--teal);color:#fff;font-weight:700;cursor:pointer}
+    button:disabled{opacity:.65;cursor:wait}
+    .terms{margin:0 0 14px;padding:12px;border-radius:12px;background:#eef8f9;line-height:1.55}
+    .terms summary{cursor:pointer;font-weight:700}
+    .terms li{margin:7px 0}
+    .accept{display:flex;gap:9px;align-items:flex-start;margin-top:12px;font-weight:700}
+    .accept input{width:auto;margin-top:4px}
+    .error,.status{display:none;margin:12px 0;padding:12px;border-radius:9px}
+    .error{border-left:4px solid #a33;background:#fff1f1;color:#672222}
+    .status{background:#eef8f9;color:#315d68}
+    [hidden]{display:none!important}
+    .access-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
+    .access-form{display:grid;gap:9px}
+    .access-form label{display:grid;gap:5px}
+    .access-note{font-size:13px;color:var(--muted);line-height:1.55}
+    .application{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+    .application button{width:auto;white-space:nowrap}
+    .thread{margin-top:12px;padding:15px;border:1px solid var(--line);border-radius:14px;background:#fff;scroll-margin-top:76px}
+    .thread h3{margin:0 0 5px;color:#0b4f6b}
+    .topic-badge{display:inline-block;margin-bottom:8px;padding:4px 9px;border-radius:999px;background:#e4f5f4;color:#087e89;font-size:12px;font-weight:700}
+    .theme-filter{margin:0 0 12px}
+    .meta{font-size:12px;color:var(--muted)}
+    .body{margin:10px 0;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere}
+    .reply{margin:9px 0 0 12px;padding:10px;border-left:3px solid #78bac3;background:#f7fbfc}
+    .reply-form{grid-template-columns:minmax(100px,.5fr) 1.5fr auto;margin-top:12px}
+    .reply-form input,.reply-form button{min-width:0}
+    .price-board{margin-top:14px}
+    .price-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin-top:12px}
+    .price-ad{min-width:0;padding:15px;border:1px solid var(--line);border-radius:14px;background:linear-gradient(145deg,#fff,#f1f9f9);scroll-margin-top:76px}
+    .price-ad h3{margin:0 0 6px;color:#0b4f6b}
+    .price-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
+    .price-form label{display:grid;gap:5px;color:var(--muted);font-size:13px;font-weight:700}
+    .price-form .full{grid-column:1/-1}
+    .price-form select{width:100%;min-height:42px;border:1px solid #b8d5dc;border-radius:9px;padding:10px;font:inherit}
+    .escrow-note{margin-top:12px;padding:13px;border-left:4px solid var(--gold);border-radius:9px;background:#fff8e8;color:#594a26;font-size:13px;line-height:1.6}
+    .side-note{color:var(--muted);font-size:14px;line-height:1.6}
+    @media(max-width:760px){.layout{grid-template-columns:1fr}.reply-form{grid-template-columns:1fr}.price-form{grid-template-columns:1fr}.price-form .full{grid-column:auto}.nav a{padding:8px 10px;font-size:13px}.nav-group summary{min-height:40px;padding:8px 10px;font-size:13px}.nav-group[open]{flex-basis:100%}.nav-group[open] .nav-menu{position:static;width:100%;max-width:none;grid-template-columns:repeat(2,minmax(0,1fr));box-shadow:none}.nav-menu strong{grid-column:1/-1}.hero{grid-template-columns:1fr;text-align:center}.hero-copy{grid-row:2}.hero-logo{grid-column:1;grid-row:1;width:160px;height:160px;margin:auto}}
+  </style>
+</head>
+<body>
+  <nav class="nav" aria-label="Navigasi utama">
+    <a href="./">Beranda</a>
+    <details class="nav-group" open>
+      <summary>Kelompok Data</summary>
+      <div class="nav-menu">
+        <strong>Statistik perikanan</strong>
+        <a href="./#data">Ringkasan statistik</a>
+        <a href="./#produksi">Produksi</a>
+        <a href="./#nilai">Nilai produksi</a>
+        <a href="./#nelayan">Nelayan</a>
+        <a href="./#wilayah">Wilayah</a>
+        <a href="./dashboard.html#time-series">Tangkap &amp; budidaya</a>
+        <a href="./dashboard.html#methods">Metode &amp; cakupan</a>
+        <a href="#fish-price-board">Harga &amp; iklan ikan</a>
+        <strong>Data &amp; rujukan</strong>
+        <a href="./#database">Data database</a>
+        <a href="./#hukum">Dasar hukum</a>
+        <a href="./#lainnya">Sumber lainnya</a>
+        <p class="nav-menu-status" data-menu-status role="status" aria-live="polite">Menghubungkan menu ke database...</p>
+      </div>
+    </details>
+    <a href="./#pencarian">Pencarian AI</a>
+    <a href="./#postingan">Postingan</a>
+    <a href="./dashboard.html">Dashboard</a>
+    <a class="active" href="./forum.html">Forum</a>
+  </nav>
+  <main>
+    <header class="hero">
+      <div class="hero-copy">
+        <h1>Forum Komunitas Fisheries AI</h1>
+        <p>Bagikan pertanyaan dan wawasan tentang perikanan tangkap, budidaya, pengolahan, konservasi laut, kebijakan, dan riset. Setiap topik dapat ditanggapi dan dibalas kembali dalam tanya jawab dua arah.</p>
+        <a class="discord" href="https://discord.gg/rvCpTqZzB" target="_blank" rel="noopener noreferrer">Gabung ke Discord</a>
+        <a class="facebook-share" href="https://web.facebook.com/profile.php?id=61597998162655" target="_blank" rel="noopener noreferrer">Facebook Fisheries AI ↗</a>
+      </div>
+      <img class="hero-logo" src="./assets/bang-ikan.png" alt="Maskot Bang Ikan">
+    </header>
+      <section id="forum-access" class="card" aria-labelledby="forum-access-heading">
+        <h2 id="forum-access-heading">Pendaftaran anggota forum</h2>
+        <p class="access-note">Daftar dengan Gmail dan nomor HP. Verifikasi alamat email, lalu tunggu persetujuan admin. Nomor HP hanya disimpan untuk kebutuhan administrasi; notifikasi dikirim melalui email, bukan SMS/WhatsApp.</p>
+        <div id="forum-access-status" class="status" role="status" aria-live="polite"></div>
+        <div id="forum-access-error" class="error" role="alert"></div>
+        <div id="forum-authenticated" hidden>
+          <p id="forum-account-summary" class="access-note"></p>
+          <button id="forum-logout" type="button" style="max-width:180px">Keluar</button>
+        </div>
+        <div id="forum-auth-forms" class="access-grid">
+          <form id="forum-register-form" class="access-form">
+            <h3>Daftar</h3>
+            <label>Nama lengkap
+              <input id="register-name" required minlength="2" maxlength="80" autocomplete="name">
+            </label>
+            <label>Nomor HP
+              <input id="register-phone" type="tel" required minlength="8" maxlength="24" autocomplete="tel" placeholder="+62 812 3456 7890">
+            </label>
+            <label>Alamat Gmail
+              <input id="register-email" type="email" required maxlength="254" autocomplete="email" placeholder="nama@gmail.com">
+            </label>
+            <label>Kata sandi (minimal 12 karakter)
+              <input id="register-password" type="password" required minlength="12" maxlength="1024" autocomplete="new-password">
+            </label>
+            <label class="accept"><input id="registration-consent" type="checkbox" required> Saya setuju nama, Gmail, dan nomor HP disimpan untuk verifikasi dan peninjauan admin. Konfirmasi dikirim melalui email.</label>
+            <button type="submit">Daftar dan verifikasi Gmail</button>
+          </form>
+          <form id="forum-login-form" class="access-form">
+            <h3>Masuk</h3>
+            <label>Alamat Gmail
+              <input id="login-email" type="email" required autocomplete="username">
+            </label>
+            <label>Kata sandi
+              <input id="login-password" type="password" required autocomplete="current-password">
+            </label>
+            <button type="submit">Masuk ke forum</button>
+            <button id="discord-login" type="button">Masuk / daftar dengan Discord</button>
+          </form>
+        </div>
+        <section id="forum-admin-applications" hidden aria-labelledby="forum-admin-heading">
+          <h3 id="forum-admin-heading">Pendaftaran menunggu persetujuan</h3>
+          <div id="forum-application-list"></div>
+        </section>
+      </section>
+    <section id="fish-price-board" class="card price-board" aria-labelledby="price-board-heading">
+      <h2 id="price-board-heading">Etalase harga &amp; iklan ikan per jenis</h2>
+      <p class="side-note">Etalase ini mencakup ikan konsumsi maupun ikan hias. Iklan dikirim anggota forum, bukan feed harga resmi atau harga pasar realtime. Cantumkan spesies, satuan, lokasi, kondisi, dan sumber/rujukan bila tersedia; jangan tuliskan data pribadi atau kredensial.</p>
+      <p id="price-ad-status" class="status" role="status" aria-live="polite">Memuat iklan komunitas...</p>
+      <div id="price-ads" class="price-list" aria-live="polite"></div>
+      <details class="terms">
+        <summary>Syarat dan ketentuan forum</summary>
+        <ul>
+          <li>Bersikap sopan; dilarang melakukan pelecehan, diskriminasi, atau menyebarkan kebencian.</li>
+          <li>Patuhi peraturan yang berlaku dan sertakan sumber tepercaya untuk klaim data.</li>
+          <li>Lindungi privasi; jangan membagikan kredensial, informasi rahasia, atau data pribadi.</li>
+          <li>Hormati hak cipta dan lisensi; moderator dapat menghapus konten yang melanggar aturan.</li>
+        </ul>
+      </details>
+      <label class="accept"><input id="terms-accepted" type="checkbox"> Saya telah membaca dan menyetujui syarat forum.</label>
+      <details class="terms" style="margin-top:14px">
+        <summary>Buat iklan jual / cari ikan</summary>
+        <form id="price-ad-form" class="price-form" hidden>
+          <label>Jenis iklan
+            <select id="ad-type" required><option value="Penawaran jual">Penawaran jual</option><option value="Permintaan beli">Permintaan beli</option></select>
+          </label>
+          <label>Nama tampilan
+            <input id="ad-author" maxlength="80" minlength="2" required placeholder="Nama atau alias">
+          </label>
+          <label>Jenis / nama ikan
+            <input id="ad-species" maxlength="80" minlength="2" required placeholder="Contoh: ikan nila">
+          </label>
+          <label>Harga penawaran (Rp)
+            <input id="ad-price" type="number" min="1" step="1" required placeholder="Harga per satuan">
+          </label>
+          <label>Satuan harga
+            <select id="ad-unit" required><option value="kg">per kg</option><option value="ekor">per ekor</option><option value="paket">per paket</option></select>
+          </label>
+          <label>Jumlah tersedia / dicari
+            <input id="ad-quantity" type="number" min="1" step="1" required placeholder="Jumlah">
+          </label>
+          <label>Ukuran / grade
+            <input id="ad-grade" maxlength="100" placeholder="Opsional">
+          </label>
+          <label>Lokasi
+            <input id="ad-location" maxlength="150" placeholder="Kabupaten/kota">
+          </label>
+          <label class="full">Sumber / rujukan (opsional)
+            <input id="ad-source" maxlength="250" placeholder="Nama sumber atau tautan rujukan">
+          </label>
+          <label class="full">Keterangan
+            <textarea id="ad-notes" maxlength="1000" placeholder="Kondisi ikan atau syarat penawaran. Jangan cantumkan nomor telepon, rekening, atau data pribadi."></textarea>
+          </label>
+          <button class="full" id="submit-price-ad" type="submit">Terbitkan iklan di forum</button>
+        </form>
+        <div id="price-ad-error" class="error" role="alert"></div>
+      </details>
+      <p class="escrow-note">Situs ini tidak memproses pembayaran, tidak menyediakan rekening bersama, dan tidak menjamin transaksi. Jika penjual dan pembeli memilih rekening bersama, gunakan penyedia tepercaya secara terpisah dan sepakati syaratnya sebelum mengirim dana.</p>
+    </section>
+    <div class="layout">
+      <section class="card" aria-labelledby="topics-heading">
+        <h2 id="topics-heading">Diskusi komunitas</h2>
+        <label class="theme-filter">Pilih tema diskusi
+          <select id="theme-filter" aria-label="Filter tema diskusi">
+            <option value="all">Semua tema</option>
+            <option>Perikanan Tangkap</option>
+            <option>Budidaya</option>
+            <option>Pengolahan &amp; Pemasaran</option>
+            <option>Kelautan &amp; Konservasi</option>
+            <option>Kebijakan &amp; Regulasi</option>
+            <option>Teknologi &amp; Riset</option>
+            <option>Umum</option>
+          </select>
+        </label>
+        <form id="thread-form" class="compose" hidden>
+          <select id="topic" required aria-label="Tema diskusi">
+            <option>Perikanan Tangkap</option>
+            <option>Budidaya</option>
+            <option>Pengolahan &amp; Pemasaran</option>
+            <option>Kelautan &amp; Konservasi</option>
+            <option>Kebijakan &amp; Regulasi</option>
+            <option>Teknologi &amp; Riset</option>
+          </select>
+          <input id="author" maxlength="80" minlength="2" required placeholder="Nama Anda" aria-label="Nama Anda">
+          <input id="title" maxlength="130" minlength="3" required placeholder="Judul diskusi" aria-label="Judul diskusi">
+          <textarea id="body" maxlength="3000" minlength="3" required placeholder="Tulis topik atau pertanyaan. Sertakan tautan sumber bila ada." aria-label="Isi diskusi"></textarea>
+          <button id="submit-thread" type="submit">Publikasikan Topik</button>
+        </form>
+        <div id="forum-error" class="error" role="alert"></div>
+        <div id="forum-status" class="status" role="status" aria-live="polite">Memuat diskusi...</div>
+        <div id="threads" aria-live="polite"></div>
+      </section>
+      <aside class="card">
+        <h2>Terhubung dengan komunitas</h2>
+        <p class="side-note">Diskusi dibuka untuk berbagi pengetahuan dan sumber perikanan yang dapat diverifikasi. Untuk percakapan langsung, bergabung ke server Discord resmi.</p>
+        <a class="discord" href="https://discord.gg/rvCpTqZzB" target="_blank" rel="noopener noreferrer">Buka Discord</a>
+          <p class="side-note">Dukungan sukarela untuk pengembangan komunitas:</p>
+          <a class="facebook-share" href="https://saweria.co/Fisheries01" target="_blank" rel="noopener noreferrer">Dukung lewat Saweria ↗</a>
+      </aside>
+    </div>
+  </main>
+  <script>
+    const threads = document.getElementById("threads");
+    const errorBox = document.getElementById("forum-error");
+    const statusBox = document.getElementById("forum-status");
+    const threadForm = document.getElementById("thread-form");
+    const submitThread = document.getElementById("submit-thread");
+    const termsAccepted = document.getElementById("terms-accepted");
+    const themeFilter = document.getElementById("theme-filter");
+    const priceAdForm = document.getElementById("price-ad-form");
+    const submitPriceAd = document.getElementById("submit-price-ad");
+    const priceAdError = document.getElementById("price-ad-error");
+    const priceAdStatus = document.getElementById("price-ad-status");
+    const priceAds = document.getElementById("price-ads");
+    const forumAccessStatus = document.getElementById("forum-access-status");
+    const forumAccessError = document.getElementById("forum-access-error");
+    const forumAuthForms = document.getElementById("forum-auth-forms");
+    const forumAuthenticated = document.getElementById("forum-authenticated");
+    const forumAccountSummary = document.getElementById("forum-account-summary");
+    const forumAdminApplications = document.getElementById("forum-admin-applications");
+    const forumApplicationList = document.getElementById("forum-application-list");
+    const forumRegisterForm = document.getElementById("forum-register-form");
+    const forumLoginForm = document.getElementById("forum-login-form");
+    const discordLogin = document.getElementById("discord-login");
+    const forumTokenKey = "fisheries-ai:forum-token";
+    const PRICE_AD_CATEGORY = "Harga & Iklan Ikan";
+    let forumUser = null;
+    const LIKE_STORAGE_PREFIX = "fisheries-ai:forum-like:";
+    const categories = [
+      "Perikanan Tangkap",
+      "Budidaya",
+      "Pengolahan & Pemasaran",
+      "Kelautan & Konservasi",
+      "Kebijakan & Regulasi",
+      "Teknologi & Riset",
+      PRICE_AD_CATEGORY
+    ];
+    let allThreads = [];
+
+    function textNode(tag, className, text) {
+      const node = document.createElement(tag);
+      if (className) node.className = className;
+      node.textContent = text || "";
+      return node;
+    }
+
+    function createActionIcon(type) {
+      const namespace = "http://www.w3.org/2000/svg";
+      const svg = document.createElementNS(namespace, "svg");
+      svg.setAttribute("viewBox", "0 0 24 24");
+      svg.setAttribute("aria-hidden", "true");
+      svg.setAttribute("focusable", "false");
+      const path = document.createElementNS(namespace, "path");
+      path.setAttribute("d", type === "source"
+        ? "M7 3h7l4 4v14H6V3h1m7 0v5h5M9 12h6M9 16h6"
+        : "m8.6 12.8 6.8 3.9m-.1-9.4-6.7 3.9");
+      svg.appendChild(path);
+      if (type === "share") {
+        [[6, 12], [18, 5], [18, 19]].forEach(([cx, cy]) => {
+          const circle = document.createElementNS(namespace, "circle");
+          circle.setAttribute("cx", String(cx));
+          circle.setAttribute("cy", String(cy));
+          circle.setAttribute("r", "3");
+          svg.appendChild(circle);
+        });
+      }
+      return svg;
+    }
+
+    function createShareLink(title, postId) {
+      const postUrl = new URL("https://fisheries-ai.my.id/forum.html");
+      postUrl.hash = postId;
+      const shareUrl = new URL("https://www.facebook.com/sharer/sharer.php");
+      shareUrl.searchParams.set("u", postUrl.href);
+      shareUrl.searchParams.set("quote", title);
+      const link = document.createElement("a");
+      link.className = "post-action share-post";
+      link.href = shareUrl.href;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      link.appendChild(createActionIcon("share"));
+      link.setAttribute("aria-label", "Bagikan postingan: " + title);
+      link.title = "Bagikan postingan";
+      return link;
+    }
+
+    function showLikeStorageError(error) {
+      errorBox.textContent = "Status Suka tidak dapat disimpan di browser ini: " + error.message;
+      errorBox.style.display = "block";
+    }
+
+    function readPostLike(postId) {
+      try {
+        return localStorage.getItem(LIKE_STORAGE_PREFIX + postId) === "1";
+      } catch (error) {
+        showLikeStorageError(error);
+        return false;
+      }
+    }
+
+    function savePostLike(postId, liked) {
+      try {
+        if (liked) localStorage.setItem(LIKE_STORAGE_PREFIX + postId, "1");
+        else localStorage.removeItem(LIKE_STORAGE_PREFIX + postId);
+        return true;
+      } catch (error) {
+        showLikeStorageError(error);
+        return false;
+      }
+    }
+
+    function createPostActions(card, title) {
+      const actions = document.createElement("div");
+      actions.className = "post-actions";
+      actions.setAttribute("role", "group");
+      actions.setAttribute("aria-label", "Interaksi postingan: " + title);
+
+      const source = document.createElement("a");
+      source.className = "post-action source-action";
+      source.href = "https://fisheries-ai.my.id/#database";
+      source.appendChild(createActionIcon("source"));
+      source.setAttribute("aria-label", "Lihat sumber data");
+      source.title = "Sumber data";
+
+      const like = document.createElement("button");
+      like.type = "button";
+      like.className = "post-action like-action";
+      let liked = readPostLike(card.id);
+      const updateLikeButton = () => {
+        like.classList.toggle("is-liked", liked);
+        like.setAttribute("aria-pressed", String(liked));
+        like.setAttribute("aria-label", liked ? "Batalkan suka postingan" : "Suka postingan");
+        like.title = liked ? "Batalkan suka" : "Suka";
+        like.textContent = "👍";
+      };
+      updateLikeButton();
+      like.addEventListener("click", () => {
+        const nextLiked = !liked;
+        if (!savePostLike(card.id, nextLiked)) return;
+        liked = nextLiked;
+        updateLikeButton();
+      });
+
+      actions.append(source, like, createShareLink(title, card.id));
+      return actions;
+    }
+
+    function scrollToSharedPost() {
+      const postId = window.location.hash.slice(1);
+      const post = postId && document.getElementById(postId);
+      if (post) post.scrollIntoView({behavior: "smooth", block: "start"});
+    }
+
+    async function apiRequest(path, options) {
+      const requestOptions = options || {};
+      const headers = new Headers(requestOptions.headers || {});
+      const accessToken = sessionStorage.getItem(forumTokenKey);
+      if (accessToken) headers.set("Authorization", "Bearer " + accessToken);
+      const response = await fetch(window.FISHERIES_API_ORIGIN + path, {
+        ...requestOptions,
+        headers
+      });
+      let payload = null;
+      if ((response.headers.get("content-type") || "").includes("application/json")) {
+        payload = await response.json();
+      }
+      if (!response.ok) {
+        const detail = payload && payload.detail;
+        const error = new Error(detail || `Permintaan forum gagal (HTTP ${response.status}).`);
+        error.status = response.status;
+        throw error;
+      }
+      if (!payload) throw new Error("Layanan forum mengembalikan format yang tidak valid.");
+      return payload;
+    }
+
+    function canPostToForum() {
+      return Boolean(forumUser && (forumUser.forum_approved || forumUser.role === "administrator"));
+    }
+
+    function showAccessError(message) {
+      forumAccessError.textContent = message;
+      forumAccessError.style.display = "block";
+    }
+
+    function renderForumAccess() {
+      const signedIn = Boolean(forumUser);
+      const approved = canPostToForum();
+      forumAuthForms.hidden = signedIn;
+      forumAuthenticated.hidden = !signedIn;
+      threadForm.hidden = !approved;
+      priceAdForm.hidden = !approved;
+      priceAdForm.closest("details").hidden = !approved;
+      forumAdminApplications.hidden = !signedIn || forumUser.role !== "administrator";
+      const displayName = signedIn && forumUser.display_name ? forumUser.display_name : "";
+      document.getElementById("author").value = displayName;
+      document.getElementById("author").readOnly = Boolean(approved && displayName);
+      document.getElementById("ad-author").value = displayName;
+      document.getElementById("ad-author").readOnly = Boolean(approved && displayName);
+      if (!signedIn) {
+        forumAccessStatus.textContent = "Daftar dan verifikasi Gmail untuk mengajukan keanggotaan. Admin harus menyetujui sebelum Anda dapat menulis.";
+      } else {
+        forumAccountSummary.textContent = `${forumUser.display_name || forumUser.email} — ${approved ? "anggota disetujui, Anda dapat menulis" : "menunggu persetujuan admin"}`;
+        forumAccessStatus.textContent = approved
+          ? "Akun aktif. Anda dapat membuat topik, membalas, dan memasang iklan."
+          : "Email terverifikasi. Anda akan menerima email konfirmasi setelah admin menyetujui pendaftaran.";
+      }
+      forumAccessStatus.style.display = "block";
+    }
+
+    async function loadForumApplications() {
+      if (!forumUser || forumUser.role !== "administrator") return;
+      const result = await apiRequest("/auth/forum-applications");
+      forumApplicationList.replaceChildren();
+      if (!result.applications.length) {
+        forumApplicationList.appendChild(textNode("p", "access-note", "Tidak ada pendaftaran menunggu."));
+        return;
+      }
+      result.applications.forEach(application => {
+        const row = document.createElement("div");
+        row.className = "application";
+        const details = textNode(
+          "p",
+          "access-note",
+          `${application.name} · ${application.email} · ${application.phone_number}`
+        );
+        const approve = document.createElement("button");
+        approve.type = "button";
+        approve.textContent = "Setujui";
+        approve.addEventListener("click", async () => {
+          approve.disabled = true;
+          forumAccessError.style.display = "none";
+          try {
+            await apiRequest(`/auth/forum-applications/${application.user_id}/approve`, {method: "POST"});
+            await loadForumApplications();
+          } catch (error) {
+            showAccessError(error.message);
+            approve.disabled = false;
+          }
+        });
+        row.append(details, approve);
+        forumApplicationList.appendChild(row);
+      });
+    }
+
+    async function loadForumUser() {
+      const accessToken = sessionStorage.getItem(forumTokenKey);
+      if (accessToken) {
+        try {
+          forumUser = await apiRequest("/auth/me");
+        } catch (error) {
+          sessionStorage.removeItem(forumTokenKey);
+          forumUser = null;
+          if (error.status !== 401) showAccessError(error.message);
+        }
+      }
+      renderForumAccess();
+      if (forumUser && forumUser.role === "administrator") {
+        try {
+          await loadForumApplications();
+        } catch (error) {
+          showAccessError(error.message);
+        }
+      }
+    }
+
+    function createReplyForm(thread) {
+      const form = document.createElement("form");
+      form.className = "reply-form";
+      form.id = "reply-form-" + thread.thread_id;
+      const author = document.createElement("input");
+      author.required = true;
+      author.minLength = 2;
+      author.maxLength = 80;
+      author.placeholder = "Nama Anda";
+      author.setAttribute("aria-label", "Nama untuk balasan");
+      const body = document.createElement("input");
+      body.required = true;
+      body.minLength = 2;
+      body.maxLength = 2000;
+      body.placeholder = "Tulis balasan";
+      body.setAttribute("aria-label", "Isi balasan");
+      const button = document.createElement("button");
+      button.type = "submit";
+      button.textContent = "Balas";
+      form.append(author, body, button);
+      form.addEventListener("submit", async event => {
+        event.preventDefault();
+        if (!termsAccepted.checked) {
+          errorBox.textContent = "Baca dan setujui syarat dan ketentuan forum sebelum mengirim balasan.";
+          errorBox.style.display = "block";
+          return;
+        }
+        button.disabled = true;
+        errorBox.style.display = "none";
+        try {
+          await apiRequest("/forum/threads/" + encodeURIComponent(thread.thread_id) + "/replies", {
+            method: "POST",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify({author_name: author.value, body: body.value})
+          });
+          await loadThreads();
+        } catch (error) {
+          errorBox.textContent = error.message;
+          errorBox.style.display = "block";
+        } finally {
+          button.disabled = false;
+        }
+      });
+      return form;
+    }
+
+    function threadTopic(title) {
+      const match = /^\[([^\]]+)\]\s*/.exec(title || "");
+      return match && categories.includes(match[1])
+        ? {category: match[1], title: title.slice(match[0].length)}
+        : {category: "Umum", title: title || "Topik tanpa judul"};
+    }
+
+    function renderThreads(items) {
+      threads.replaceChildren();
+      const visibleThreads = items.filter(thread => {
+        const topic = threadTopic(thread.title);
+        return topic.category !== PRICE_AD_CATEGORY &&
+          (themeFilter.value === "all" || topic.category === themeFilter.value);
+      });
+      if (!visibleThreads.length) {
+        threads.appendChild(textNode("p", "side-note", "Belum ada topik untuk tema ini. Mulai diskusi baru atau pilih tema lain."));
+        return;
+      }
+      visibleThreads.forEach(thread => {
+        const topic = threadTopic(thread.title);
+        const card = document.createElement("article");
+        card.className = "thread";
+        card.id = "thread-" + thread.thread_id;
+        card.appendChild(textNode("span", "topic-badge", topic.category));
+        card.appendChild(textNode("h3", "", topic.title));
+        card.appendChild(textNode("div", "meta", "oleh " + thread.author_name));
+        card.appendChild(textNode("div", "body", thread.body));
+        card.appendChild(createPostActions(card, topic.title));
+        (thread.replies || []).forEach(reply => {
+          const item = document.createElement("div");
+          item.className = "reply";
+          item.appendChild(textNode("div", "meta", "Balasan oleh " + reply.author_name));
+          item.appendChild(textNode("div", "body", reply.body));
+          card.appendChild(item);
+        });
+        if (canPostToForum()) card.appendChild(createReplyForm(thread));
+        threads.appendChild(card);
+      });
+    }
+
+    function renderPriceAds(items) {
+      priceAds.replaceChildren();
+      priceAdStatus.style.display = "block";
+      const ads = items.filter(thread => threadTopic(thread.title).category === PRICE_AD_CATEGORY);
+      if (!ads.length) {
+        priceAdStatus.textContent = "Belum ada iklan komunitas. Harga dari pengguna akan muncul di sini setelah diterbitkan.";
+        priceAds.appendChild(textNode("p", "side-note", "Belum ada iklan jual atau permintaan beli."));
+        return;
+      }
+      priceAdStatus.textContent = `${ads.length} iklan komunitas dimuat; harga dikirim pengguna, bukan data pasar resmi.`;
+      ads.forEach(thread => {
+        const topic = threadTopic(thread.title);
+        const card = document.createElement("article");
+        card.className = "price-ad";
+        card.id = "thread-" + thread.thread_id;
+        card.appendChild(textNode("span", "topic-badge", "Iklan komunitas • belum diverifikasi"));
+        card.appendChild(textNode("h3", "", topic.title));
+        card.appendChild(textNode("div", "meta", "oleh " + thread.author_name));
+        card.appendChild(textNode("div", "body", thread.body));
+        card.appendChild(createPostActions(card, topic.title));
+        (thread.replies || []).forEach(reply => {
+          const item = document.createElement("div");
+          item.className = "reply";
+          item.appendChild(textNode("div", "meta", "Balasan oleh " + reply.author_name));
+          item.appendChild(textNode("div", "body", reply.body));
+          card.appendChild(item);
+        });
+        if (canPostToForum()) card.appendChild(createReplyForm(thread));
+        priceAds.appendChild(card);
+      });
+    }
+
+    async function loadThreads() {
+      errorBox.style.display = "none";
+      statusBox.textContent = "Memuat diskusi...";
+      statusBox.style.display = "block";
+      try {
+        const payload = await apiRequest("/forum/threads");
+        if (!Array.isArray(payload.threads)) throw new Error("Format daftar diskusi tidak valid.");
+        allThreads = payload.threads;
+        renderPriceAds(allThreads);
+        renderThreads(allThreads);
+        scrollToSharedPost();
+        statusBox.textContent = "Diskusi terbaru telah dimuat.";
+      } catch (error) {
+        errorBox.textContent = error.message;
+        errorBox.style.display = "block";
+        statusBox.style.display = "none";
+        priceAdStatus.style.display = "block";
+        priceAdStatus.textContent = "Iklan tidak dapat dimuat: " + error.message;
+      }
+    }
+
+    threadForm.addEventListener("submit", async event => {
+      event.preventDefault();
+      if (!termsAccepted.checked) {
+        errorBox.textContent = "Baca dan setujui syarat dan ketentuan forum sebelum memulai diskusi.";
+        errorBox.style.display = "block";
+        return;
+      }
+      submitThread.disabled = true;
+      errorBox.style.display = "none";
+      try {
+        await apiRequest("/forum/threads", {
+          method: "POST",
+          headers: {"Content-Type": "application/json"},
+          body: JSON.stringify({
+            author_name: document.getElementById("author").value,
+            title: "[" + document.getElementById("topic").value + "] " + document.getElementById("title").value,
+            body: document.getElementById("body").value
+          })
+        });
+        threadForm.reset();
+        await loadThreads();
+      } catch (error) {
+        errorBox.textContent = error.message;
+        errorBox.style.display = "block";
+      } finally {
+        submitThread.disabled = false;
+      }
+    });
+
+    priceAdForm.addEventListener("submit", async event => {
+      event.preventDefault();
+      priceAdError.style.display = "none";
+      if (!termsAccepted.checked) {
+        priceAdError.textContent = "Baca dan setujui syarat forum sebelum menerbitkan iklan.";
+        priceAdError.style.display = "block";
+        return;
+      }
+      const author = document.getElementById("ad-author").value.trim();
+      const species = document.getElementById("ad-species").value.trim();
+      const price = Number(document.getElementById("ad-price").value);
+      const quantity = Number(document.getElementById("ad-quantity").value);
+      if (author.length < 2 || species.length < 2 ||
+          !Number.isSafeInteger(price) || price < 1 ||
+          !Number.isSafeInteger(quantity) || quantity < 1) {
+        priceAdError.textContent = "Periksa nama tampilan, jenis ikan, harga, dan jumlah.";
+        priceAdError.style.display = "block";
+        return;
+      }
+      const unit = document.getElementById("ad-unit").value;
+      const type = document.getElementById("ad-type").value;
+      const notes = document.getElementById("ad-notes").value.trim();
+      const source = document.getElementById("ad-source").value.trim();
+      const details = [
+        `Jenis iklan: ${type}`,
+        `Spesies: ${species}`,
+        `Harga penawaran: Rp ${new Intl.NumberFormat("id-ID").format(price)} / ${unit}`,
+        `Jumlah tersedia/dicari: ${new Intl.NumberFormat("id-ID").format(quantity)} ${unit === "kg" ? "kg" : unit === "ekor" ? "ekor" : "paket"}`,
+        `Ukuran/grade: ${document.getElementById("ad-grade").value.trim() || "tidak dicantumkan"}`,
+        `Lokasi: ${document.getElementById("ad-location").value.trim() || "tidak dicantumkan"}`,
+        `Sumber/rujukan: ${source || "tidak dicantumkan"}`,
+        `Keterangan: ${notes || "—"}`,
+        "Harga adalah penawaran pengguna dan belum diverifikasi; bukan harga pasar realtime."
+      ].join("\n");
+      submitPriceAd.disabled = true;
+      try {
+        await apiRequest("/forum/threads", {
+          method: "POST",
+          headers: {"Content-Type": "application/json"},
+          body: JSON.stringify({
+            author_name: author,
+            title: `[${PRICE_AD_CATEGORY}] ${species}`,
+            body: details
+          })
+        });
+        priceAdForm.reset();
+        await loadThreads();
+      } catch (error) {
+        priceAdError.textContent = error.message;
+        priceAdError.style.display = "block";
+      } finally {
+        submitPriceAd.disabled = false;
+      }
+    });
+
+    themeFilter.addEventListener("change", () => renderThreads(allThreads));
+    forumRegisterForm.addEventListener("submit", async event => {
+      event.preventDefault();
+      forumAccessError.style.display = "none";
+      try {
+        const result = await apiRequest("/auth/forum-register", {
+          method: "POST",
+          headers: {"Content-Type": "application/json"},
+          body: JSON.stringify({
+            name: document.getElementById("register-name").value,
+            phone_number: document.getElementById("register-phone").value,
+            email: document.getElementById("register-email").value,
+            password: document.getElementById("register-password").value
+          })
+        });
+        forumRegisterForm.reset();
+        forumAccessStatus.textContent = result.message;
+        forumAccessStatus.style.display = "block";
+      } catch (error) {
+        showAccessError(error.message);
+      }
+    });
+    forumLoginForm.addEventListener("submit", async event => {
+      event.preventDefault();
+      forumAccessError.style.display = "none";
+      try {
+        const result = await apiRequest("/auth/login", {
+          method: "POST",
+          headers: {"Content-Type": "application/json"},
+          body: JSON.stringify({
+            email: document.getElementById("login-email").value,
+            password: document.getElementById("login-password").value
+          })
+        });
+        sessionStorage.setItem(forumTokenKey, result.access_token);
+        forumLoginForm.reset();
+        await loadForumUser();
+        await loadThreads();
+      } catch (error) {
+        showAccessError(error.message);
+      }
+    });
+    discordLogin.addEventListener("click", async () => {
+      discordLogin.disabled = true;
+      forumAccessError.style.display = "none";
+      try {
+        const result = await apiRequest("/auth/discord/start");
+        if (!result.authorization_url) throw new Error("Tautan login Discord tidak tersedia.");
+        window.location.href = result.authorization_url;
+      } catch (error) {
+        showAccessError(error.message);
+        discordLogin.disabled = false;
+      }
+    });
+    document.getElementById("forum-logout").addEventListener("click", () => {
+      sessionStorage.removeItem(forumTokenKey);
+      forumUser = null;
+      renderForumAccess();
+      renderThreads(allThreads);
+      renderPriceAds(allThreads);
+    });
+    (async () => {
+      const verificationToken = new URLSearchParams(window.location.search).get("verify_email");
+      const loginCode = new URLSearchParams(window.location.search).get("login_code");
+      if (loginCode) {
+        try {
+          const result = await apiRequest("/auth/exchange", {
+            method: "POST",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify({code: loginCode})
+          });
+          sessionStorage.setItem(forumTokenKey, result.access_token);
+          window.history.replaceState({}, "", window.location.pathname + window.location.hash);
+        } catch (error) {
+          showAccessError(error.message);
+        }
+      }
+      if (verificationToken) {
+        try {
+          await apiRequest("/auth/verify-email?token=" + encodeURIComponent(verificationToken), {method: "POST"});
+          forumAccessStatus.textContent = "Gmail terverifikasi. Silakan masuk dan tunggu persetujuan admin.";
+          forumAccessStatus.style.display = "block";
+          window.history.replaceState({}, "", window.location.pathname + window.location.hash);
+        } catch (error) {
+          showAccessError(error.message);
+        }
+      }
+      await loadForumUser();
+      await loadThreads();
+    })();
+  </script>
+</body>
+</html>
