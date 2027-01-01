@@ -251,12 +251,18 @@ def _oauth_callback(provider, code, state):
             sync_status = "failed"
 
     dashboard = os.getenv("AUTH_DASHBOARD_URL", "").rstrip("/")
-    if not dashboard:
-        raise HTTPException(status_code=503, detail="AUTH_DASHBOARD_URL is not configured")
+    if provider == "discord":
+        dashboard = os.getenv("FISHERIES_SITE_ORIGIN", "https://fisheries-ai.my.id").rstrip("/")
+        target = f"{dashboard}/forum.html"
+    else:
+        if not dashboard:
+            raise HTTPException(status_code=503, detail="AUTH_DASHBOARD_URL is not configured")
+        target = f"{dashboard}/"
     query = {"login_code": login_code}
     if sync_status in ("failed", "not_configured"):
         query["discord_role_sync"] = sync_status
-    return RedirectResponse(f"{dashboard}/?{urlencode(query)}", status_code=303)
+    separator = "?" if "?" not in target else "&"
+    return RedirectResponse(f"{target}{separator}{urlencode(query)}", status_code=303)
 
 
 def _discord_account(discord_user_id, authorization):
@@ -561,7 +567,7 @@ def forum_applications(user=Depends(current_user)):
         """SELECT user_id,email,display_name,phone_number,created_at
         FROM statintel.auth_users
         WHERE forum_approved=false AND email_verified=true AND is_active=true
-          AND display_name IS NOT NULL AND phone_number IS NOT NULL
+          AND display_name IS NOT NULL
         ORDER BY created_at ASC
         LIMIT 200"""
     )
@@ -577,7 +583,7 @@ def approve_forum_application(user_id: int, user=Depends(current_user)):
             cur.execute(
                 """SELECT email FROM statintel.auth_users
                 WHERE user_id=%s AND email_verified=true AND is_active=true
-                  AND display_name IS NOT NULL AND phone_number IS NOT NULL
+                  AND display_name IS NOT NULL
                 FOR UPDATE""",
                 (user_id,),
             )

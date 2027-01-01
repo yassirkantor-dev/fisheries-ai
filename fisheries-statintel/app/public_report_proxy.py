@@ -7,7 +7,7 @@ from collections import defaultdict, deque
 import requests
 from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse
 
 
 INTERNAL_REPORT_URL = os.getenv(
@@ -123,6 +123,54 @@ def public_auth_login(payload: dict, request: Request):
 @app.post("/auth/verify-email")
 def public_auth_verify_email(request: Request):
     return _auth_request("/verify-email", request, "POST")
+
+
+@app.post("/auth/exchange")
+def public_auth_exchange(payload: dict, request: Request):
+    _check_search_rate_limit(request)
+    return _auth_request("/exchange", request, "POST", payload)
+
+
+@app.get("/auth/{provider}/start")
+def public_oauth_start(provider: str, request: Request):
+    try:
+        response = requests.get(
+            INTERNAL_AUTH_URL + f"/{provider}/start",
+            timeout=15,
+            allow_redirects=False,
+        )
+    except requests.RequestException as exc:
+        raise HTTPException(status_code=503, detail="Pendaftaran Discord sementara tidak tersedia.") from exc
+    try:
+        payload = response.json()
+    except ValueError as exc:
+        raise HTTPException(status_code=502, detail="Layanan Discord mengembalikan respons tidak valid.") from exc
+    if not response.ok:
+        detail = payload.get("detail") if isinstance(payload, dict) else None
+        raise HTTPException(status_code=response.status_code, detail=detail or "Pendaftaran Discord gagal.")
+    return JSONResponse(payload, headers={"Cache-Control": "no-store"})
+
+
+@app.get("/auth/{provider}/callback")
+def public_oauth_callback(provider: str, request: Request):
+    try:
+        response = requests.get(
+            INTERNAL_AUTH_URL + f"/{provider}/callback",
+            params=request.query_params,
+            timeout=15,
+            allow_redirects=False,
+        )
+    except requests.RequestException as exc:
+        raise HTTPException(status_code=503, detail="Verifikasi Discord tidak dapat dijangkau.") from exc
+    location = response.headers.get("location")
+    if response.is_redirect and location:
+        return RedirectResponse(location=location, status_code=response.status_code)
+    try:
+        payload = response.json()
+    except ValueError as exc:
+        raise HTTPException(status_code=502, detail="Callback Discord mengembalikan respons tidak valid.") from exc
+    detail = payload.get("detail") if isinstance(payload, dict) else None
+    raise HTTPException(status_code=response.status_code, detail=detail or "Callback Discord gagal.")
 
 
 @app.get("/auth/me")

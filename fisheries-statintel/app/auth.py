@@ -444,10 +444,11 @@ def finish_oauth(provider, purpose, user_id, email, google_sub, discord_id):
                 else:
                     cur.execute(
                         """INSERT INTO statintel.auth_users
-                        (email,role,email_verified,google_sub,discord_user_id)
-                        VALUES (%s,'user',true,%s,%s)
+                        (email,role,email_verified,google_sub,discord_user_id,display_name)
+                        VALUES (%s,'user',true,%s,%s,
+                                COALESCE(NULLIF(split_part(%s,'@',1),''),'Anggota'))
                         RETURNING user_id,email,role,discord_user_id""",
-                        (email, google_sub, discord_id),
+                        (email, google_sub, discord_id, email),
                     )
                     user = cur.fetchone()
 

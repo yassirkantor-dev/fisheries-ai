@@ -146,6 +146,7 @@
               <input id="login-password" type="password" required autocomplete="current-password">
             </label>
             <button type="submit">Masuk ke forum</button>
+            <button id="discord-login" type="button">Masuk / daftar dengan Discord</button>
           </form>
         </div>
         <section id="forum-admin-applications" hidden aria-labelledby="forum-admin-heading">
@@ -271,6 +272,7 @@
     const forumApplicationList = document.getElementById("forum-application-list");
     const forumRegisterForm = document.getElementById("forum-register-form");
     const forumLoginForm = document.getElementById("forum-login-form");
+    const discordLogin = document.getElementById("discord-login");
     const forumTokenKey = "fisheries-ai:forum-token";
     const PRICE_AD_CATEGORY = "Harga & Iklan Ikan";
     let forumUser = null;
@@ -778,6 +780,18 @@
         showAccessError(error.message);
       }
     });
+    discordLogin.addEventListener("click", async () => {
+      discordLogin.disabled = true;
+      forumAccessError.style.display = "none";
+      try {
+        const result = await apiRequest("/auth/discord/start");
+        if (!result.authorization_url) throw new Error("Tautan login Discord tidak tersedia.");
+        window.location.href = result.authorization_url;
+      } catch (error) {
+        showAccessError(error.message);
+        discordLogin.disabled = false;
+      }
+    });
     document.getElementById("forum-logout").addEventListener("click", () => {
       sessionStorage.removeItem(forumTokenKey);
       forumUser = null;
@@ -787,6 +801,20 @@
     });
     (async () => {
       const verificationToken = new URLSearchParams(window.location.search).get("verify_email");
+      const loginCode = new URLSearchParams(window.location.search).get("login_code");
+      if (loginCode) {
+        try {
+          const result = await apiRequest("/auth/exchange", {
+            method: "POST",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify({code: loginCode})
+          });
+          sessionStorage.setItem(forumTokenKey, result.access_token);
+          window.history.replaceState({}, "", window.location.pathname + window.location.hash);
+        } catch (error) {
+          showAccessError(error.message);
+        }
+      }
       if (verificationToken) {
         try {
           await apiRequest("/auth/verify-email?token=" + encodeURIComponent(verificationToken), {method: "POST"});
