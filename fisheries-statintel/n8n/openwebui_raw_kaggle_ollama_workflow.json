@@ -1,0 +1,89 @@
+{
+  "id": "USPj9eqP9NOqFf7m",
+  "name": "Fisheries AI - OpenWebUI Raw Kaggle Database Ollama",
+  "active": true,
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "fisheries-ai-agent",
+        "authentication": "none",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "openwebui-input",
+      "name": "OpenWebUI Input",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [240, 420],
+      "webhookId": "fisheries-ai-agent"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const incoming = $('OpenWebUI Input').first().json; const body = incoming.body ?? incoming; const question = String(body.question ?? body.query ?? '').trim().slice(0,1500); if (!question) throw new Error('Pertanyaan wajib diisi'); return [{json:{question,district:body.district?String(body.district).slice(0,100):null,period_start:Number.isInteger(body.period_start)?body.period_start:null,period_end:Number.isInteger(body.period_end)?body.period_end:null,region:'kabupaten_kota_jawa_barat',data_types:['statistics','research'],source_types:['government','research','kaggle']}}];"
+      },
+      "id": "prepare-openwebui-input",
+      "name": "Prepare OpenWebUI Input",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [480, 420]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://fisheries-statintel-api:8787/public/ifrks/query",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json) }}",
+        "options": { "timeout": 240000 }
+      },
+      "id": "call-statintel-ollama",
+      "name": "Database Raw Kaggle Ollama",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [720, 420]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const result = $input.first().json; const answer = result.answer || {}; const summary = answer.summary || result.summary || {}; const conclusion = answer.conclusion || result.conclusion || {}; const quality = answer.data_quality || result.data_quality || {}; const lines = ['Analisis data perikanan dari n8n + PostgreSQL + Ollama:']; if (typeof summary === 'string') lines.push('- ' + summary); else for (const [key,value] of Object.entries(summary)) lines.push('- ' + key.replace(/_/g,' ') + ': ' + value); if (typeof conclusion === 'string') lines.push('- ' + conclusion); else for (const value of Object.values(conclusion)) lines.push('- ' + value); const verification = quality.verification || quality.completeness || 'unverified'; lines.push('- Status verifikasi: ' + verification); const sources = result.sources || answer.sources || []; if (sources.length) { lines.push('', 'Sumber:'); for (const source of sources) { if (source && typeof source === 'object') lines.push('- ' + (source.name || source.source_name || source.title || 'Sumber') + (source.url ? ' : ' + source.url : '')); else lines.push('- ' + String(source)); } } return [{json:{status:result.status || 'success',question:result.question || $('Prepare OpenWebUI Input').first().json.question,answer:lines.join('\\n'),data_source:'n8n -> PostgreSQL raw/validated -> Ollama',model:'fisheries-analyst/qwen2.5',sources}}];"
+      },
+      "id": "format-openwebui-answer",
+      "name": "Format OpenWebUI Answer",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [960, 420]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify($json) }}",
+        "options": {}
+      },
+      "id": "respond-openwebui",
+      "name": "Respond to OpenWebUI",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [1200, 420]
+    }
+  ],
+  "connections": {
+    "OpenWebUI Input": {
+      "main": [[{"node": "Prepare OpenWebUI Input", "type": "main", "index": 0}]]
+    },
+    "Prepare OpenWebUI Input": {
+      "main": [[{"node": "Database Raw Kaggle Ollama", "type": "main", "index": 0}]]
+    },
+    "Database Raw Kaggle Ollama": {
+      "main": [[{"node": "Format OpenWebUI Answer", "type": "main", "index": 0}]]
+    },
+    "Format OpenWebUI Answer": {
+      "main": [[{"node": "Respond to OpenWebUI", "type": "main", "index": 0}]]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Jakarta"
+  }
+}

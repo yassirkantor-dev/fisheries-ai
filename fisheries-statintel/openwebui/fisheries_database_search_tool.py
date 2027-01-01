@@ -18,21 +18,22 @@ class Tools:
         Use thinking mode for incomplete database coverage and Kaggle metadata.
         """
         response = requests.post(
-            "http://statintel-api:8787/public/ifrks/query",
+            "http://fisheries-n8n:5678/webhook/fisheries-ai-agent",
             json={
                 "question": question,
                 "region": region,
                 "district": district,
                 "period_start": period_start,
                 "period_end": period_end,
-                "data_types": ["statistics", "research"],
-                "source_types": ["government", "research", "kaggle"],
             },
             timeout=240,
         )
         response.raise_for_status()
         result = response.json()
-        answer = result.get("answer") or {}
+        answer = result.get("answer") or result.get("answer_text") or {}
+        if isinstance(answer, str):
+            return answer
+
         summary = answer.get("summary") or {}
         conclusion = answer.get("conclusion") or {}
         quality = answer.get("data_quality") or result.get("data_quality") or {}
