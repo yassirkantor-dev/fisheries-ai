@@ -19,9 +19,9 @@ function sqlString(value) {
 let sql = "BEGIN;\n";
 sql += "INSERT INTO statintel.sources(source_name,source_type,base_url,enabled) VALUES ('BPS Jawa Barat','official','https://jabar.bps.go.id/',true) ON CONFLICT(source_name,base_url) DO UPDATE SET enabled=true;\n";
 sql += "INSERT INTO statintel.sources(source_name,source_type,base_url,enabled) VALUES ('KKP Fisheries Statistics','official','https://bursaikan.kkp.go.id/statistik-perikanan',true) ON CONFLICT(source_name,base_url) DO UPDATE SET enabled=true;\n";
-sql += "INSERT INTO statintel.datasets(source_id,external_id,title,description,source_url,format,license,publisher,validation_status,metadata) SELECT source_id,'jabar-capture-2021','Produksi Perikanan Tangkap Kabupaten/Kota Jawa Barat 2021','Snapshot resmi produksi laut dan perairan umum daratan per kabupaten/kota Jawa Barat tahun 2021.','https://jabar.bps.go.id/snapshot-jabar-capture-2021','json','Official BPS snapshot','BPS Jawa Barat','VALIDATED','{\"adapter\":\"regional_snapshot\",\"year\":2021}'::jsonb FROM statintel.sources WHERE source_name='BPS Jawa Barat' ON CONFLICT(source_url) DO UPDATE SET validation_status='VALIDATED',metadata=EXCLUDED.metadata;\n";
-sql += "INSERT INTO statintel.datasets(source_id,external_id,title,description,source_url,format,license,publisher,validation_status,metadata) SELECT source_id,'jabar-fishers-2019-2024','Jumlah Nelayan Laut Jawa Barat 2019–2024','Jumlah nelayan laut Jawa Barat per tahun pada level provinsi. Data kabupaten/kota belum ditemukan pada sumber resmi yang tervalidasi.','https://bursaikan.kkp.go.id/statistik-perikanan/fishers-jabar-2019-2024','json','Official KKP data','KKP','VALIDATED','{\"adapter\":\"official_series\",\"coverage\":\"province\"}'::jsonb FROM statintel.sources WHERE source_name='KKP Fisheries Statistics' ON CONFLICT(source_url) DO UPDATE SET validation_status='VALIDATED',metadata=EXCLUDED.metadata;\n";
-sql += "INSERT INTO statintel.datasets(source_id,external_id,title,description,source_url,format,license,publisher,validation_status,metadata) SELECT source_id,'jabar-ntn-2019-2024','Nilai Tukar Nelayan Jawa Barat 2019–2024','Dataset placeholder. Pencarian Kaggle dan katalog KKP tidak menemukan data NTN kabupaten/kota atau nilai numerik provinsi yang dapat diverifikasi.','https://jabar.bps.go.id/id/statistics-table/1/MjM2IzI=/nilai-tukar-nelayan-jawa-barat-menurut-subsektor-perikanan--2020-2024.html','html','Official BPS table','BPS Jawa Barat','PENDING','{\"coverage\":\"regional_gap\",\"period\":\"2019-2024\",\"reason\":\"No verified regional NTN values found\"}'::jsonb FROM statintel.sources WHERE source_name='BPS Jawa Barat' ON CONFLICT(source_url) DO UPDATE SET validation_status='PENDING',metadata=EXCLUDED.metadata;\n";
+sql += "INSERT INTO statintel.datasets(source_id,external_id,title,description,source_url,format,license,publisher,validation_status,metadata) SELECT source_id,'jabar-capture-2021','Produksi Perikanan Tangkap Kabupaten/Kota Jawa Barat 2021','Snapshot resmi produksi laut dan perairan umum daratan per kabupaten/kota Jawa Barat tahun 2021.','https://jabar.bps.go.id/snapshot-jabar-capture-2021','json','Official BPS snapshot','BPS Jawa Barat','VALIDATED','{\"adapter\":\"regional_snapshot\",\"year\":2021}'::jsonb FROM statintel.sources WHERE source_name='BPS Jawa Barat' AND base_url='https://jabar.bps.go.id/' ON CONFLICT(source_url) DO UPDATE SET validation_status='VALIDATED',metadata=EXCLUDED.metadata;\n";
+sql += "INSERT INTO statintel.datasets(source_id,external_id,title,description,source_url,format,license,publisher,validation_status,metadata) SELECT source_id,'jabar-fishers-2019-2024','Jumlah Nelayan Laut Jawa Barat 2019–2024','Jumlah nelayan laut Jawa Barat per tahun pada level provinsi. Data kabupaten/kota belum ditemukan pada sumber resmi yang tervalidasi.','https://bursaikan.kkp.go.id/statistik-perikanan/fishers-jabar-2019-2024','json','Official KKP data','KKP','VALIDATED','{\"adapter\":\"official_series\",\"coverage\":\"province\"}'::jsonb FROM statintel.sources WHERE source_name='KKP Fisheries Statistics' AND base_url='https://bursaikan.kkp.go.id/statistik-perikanan' ON CONFLICT(source_url) DO UPDATE SET validation_status='VALIDATED',metadata=EXCLUDED.metadata;\n";
+sql += "INSERT INTO statintel.datasets(source_id,external_id,title,description,source_url,format,license,publisher,validation_status,metadata) SELECT source_id,'jabar-ntn-2019-2024','Nilai Tukar Nelayan Jawa Barat 2019–2024','Dataset placeholder. Pencarian Kaggle dan katalog KKP tidak menemukan data NTN kabupaten/kota atau nilai numerik provinsi yang dapat diverifikasi.','https://jabar.bps.go.id/id/statistics-table/1/MjM2IzI=/nilai-tukar-nelayan-jawa-barat-menurut-subsektor-perikanan--2020-2024.html','html','Official BPS table','BPS Jawa Barat','PENDING','{\"coverage\":\"regional_gap\",\"period\":\"2019-2024\",\"reason\":\"No verified regional NTN values found\"}'::jsonb FROM statintel.sources WHERE source_name='BPS Jawa Barat' AND base_url='https://jabar.bps.go.id/' ON CONFLICT(source_url) DO UPDATE SET validation_status='PENDING',metadata=EXCLUDED.metadata;\n";
 
 for (const row of data.district || []) {
   const region = String(row.region_name || "");
@@ -49,15 +49,28 @@ for (const row of data.fishers || []) {
 sql += "COMMIT;\n";
 fs.writeFileSync(migrationPath, sql);
 
-const result = cp.spawnSync(
-  "docker",
-  ["exec", "-i", "fisheries-postgres", "psql", "-v", "ON_ERROR_STOP=1", "-U", "fisheries", "-d", "fisheries"],
-  { input: sql, encoding: "utf8" },
-);
+const targets = ["fisheries-postgres", "fisheries-postgres-backup"];
+for (const container of targets) {
+  const statements = sql
+    .split(/;\n/)
+    .map((statement) => statement.trim())
+    .filter((statement) => statement && !/^BEGIN$|^COMMIT$/.test(statement));
 
-if (result.status !== 0) {
-  process.stderr.write(result.stderr || result.stdout);
-  process.exit(result.status || 1);
+  for (const statement of statements) {
+    const result = cp.spawnSync(
+      "docker",
+      ["exec", "-i", container, "psql", "-v", "ON_ERROR_STOP=1", "-U", "fisheries", "-d", "fisheries"],
+      { input: statement + ";\n", encoding: "utf8" },
+    );
+
+    if (result.status !== 0) {
+      process.stderr.write(
+        container + ": " + statement.slice(0, 260) + "\n" +
+        (result.stderr || result.stdout),
+      );
+      process.exit(result.status || 1);
+    }
+  }
 }
 
 process.stdout.write(
