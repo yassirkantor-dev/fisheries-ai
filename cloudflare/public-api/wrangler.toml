@@ -4,6 +4,7 @@ compatibility_date = "2025-01-01"
 workers_dev = false
 
 routes = [
+  { pattern = "fisheries-ai.my.id/*", zone_name = "fisheries-ai.my.id" },
   { pattern = "fisheries-ai.my.id/public/*", zone_name = "fisheries-ai.my.id" },
   { pattern = "fisheries-ai.my.id/report/*", zone_name = "fisheries-ai.my.id" },
   { pattern = "fisheries-ai.my.id/forum/*", zone_name = "fisheries-ai.my.id" },

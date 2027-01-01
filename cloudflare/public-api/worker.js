@@ -14,6 +14,32 @@ const ALLOWED_PATHS = [
 ];
 
 const API_ORIGIN = "https://api.fisheries-ai.my.id";
+const STATIC_ORIGIN = "https://raw.githubusercontent.com/yassirkantor-dev/fisheries-ai/8517609";
+
+const STATIC_FILES = new Set([
+  "/",
+  "/index.html",
+  "/dashboard",
+  "/dashboard.html",
+  "/forum",
+  "/forum.html",
+  "/saweria/",
+  "/api-config.js",
+  "/data.js",
+  "/kkp-consumption.js",
+  "/site.js",
+  "/assets/bang-ikan.png",
+]);
+
+function contentType(path) {
+  if (path.endsWith(".html") || path === "/" || path === "/forum" || path === "/dashboard" || path === "/saweria/") {
+    return "text/html; charset=utf-8";
+  }
+  if (path.endsWith(".js")) return "text/javascript; charset=utf-8";
+  if (path.endsWith(".png")) return "image/png";
+  if (path.endsWith(".css")) return "text/css; charset=utf-8";
+  return "application/octet-stream";
+}
 
 export default {
   async fetch(request) {
@@ -34,10 +60,32 @@ export default {
         },
       });
     }
-    if (!ALLOWED_PATHS.some(route =>
+    const isApiRoute = ALLOWED_PATHS.some(route =>
       route.method === request.method && route.pattern.test(incoming.pathname)
-    )) {
-      return Response.json({detail: "Rute API publik tidak ditemukan."}, {status: 404});
+    );
+    if (!isApiRoute) {
+      let staticPath = incoming.pathname;
+      if (staticPath === "/") staticPath = "/index.html";
+      if (staticPath === "/forum") staticPath = "/forum.html";
+      if (staticPath === "/dashboard") staticPath = "/dashboard.html";
+      if (!STATIC_FILES.has(incoming.pathname)) {
+        return Response.json({detail: "Rute publik tidak ditemukan."}, {status: 404});
+      }
+      try {
+        const upstream = await fetch(STATIC_ORIGIN + staticPath, {
+          headers: { "Cache-Control": "no-cache" },
+        });
+        if (!upstream.ok) {
+          return Response.json({detail: "Halaman publik tidak dapat dimuat."}, {status: 502});
+        }
+        const headers = new Headers(upstream.headers);
+        headers.set("Content-Type", contentType(incoming.pathname));
+        headers.set("Cache-Control", "no-cache");
+        headers.set("X-Content-Type-Options", "nosniff");
+        return new Response(upstream.body, {status: 200, headers});
+      } catch {
+        return Response.json({detail: "Halaman publik tidak dapat dijangkau."}, {status: 502});
+      }
     }
 
     const target = new URL(incoming.pathname + incoming.search, API_ORIGIN);
