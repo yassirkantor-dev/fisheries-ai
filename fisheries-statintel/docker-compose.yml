@@ -11,7 +11,7 @@ services:
       KAGGLE_RESULTS_DIR: /app/kaggle/results
       SEARXNG_URL: http://fisheries-searxng:8080/search
       OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://host.docker.internal:11434}
-      OLLAMA_MODEL: ${OLLAMA_MODEL:-qwen2.5:7b}
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-qwen2.5:3b}
       AUTH_SECRET_KEY: ${AUTH_SECRET_KEY:-}
       BOOTSTRAP_ADMIN_TOKEN: ${BOOTSTRAP_ADMIN_TOKEN:-}
       SERVICE_API_TOKEN: ${SERVICE_API_TOKEN:-}
