@@ -68,6 +68,7 @@ export default {
       if (staticPath === "/") staticPath = "/index.html";
       if (staticPath === "/forum") staticPath = "/forum.html";
       if (staticPath === "/dashboard") staticPath = "/dashboard.html";
+      if (staticPath === "/saweria/") staticPath = "/saweria/index.html";
       if (!STATIC_FILES.has(incoming.pathname)) {
         return Response.json({detail: "Rute publik tidak ditemukan."}, {status: 404});
       }
