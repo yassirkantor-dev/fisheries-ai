@@ -59,8 +59,17 @@ Get-Content .\sql\005_public_ai_reports.sql -Raw | docker exec -i fisheries-post
 Get-Content .\sql\008_public_site_content.sql -Raw | docker exec -i fisheries-statintel-api python -c "import os,sys,psycopg; conn=psycopg.connect(os.environ['DATABASE_URL'], autocommit=True); conn.execute(sys.stdin.read(), prepare=False); conn.close()"
 Get-Content .\sql\009_forum_membership.sql -Raw | docker exec -i fisheries-postgres psql -U fisheries -d fisheries
 Get-Content .\sql\010_jabar_capture_regional.sql -Raw | docker exec -i fisheries-postgres psql -U fisheries -d fisheries
+Get-Content .\sql\011_kaggle_raw_search.sql -Raw | docker exec -i fisheries-postgres psql -U fisheries -d fisheries
 docker compose -p fisheries-statintel up -d --build
 ```
+
+All Kaggle search archives under `kaggle/results/kaggle_search_*.json` can be imported into both local database instances with:
+
+```powershell
+node .\kaggle\import_kaggle_raw_searches.js
+```
+
+This stores the complete JSON payload and normalized candidate fields in `statintel.kaggle_search_runs` and `statintel.kaggle_search_items`. Raw Kaggle candidates are metadata, not validated observations; IFRKS and Open WebUI expose them only as candidate evidence and require license/content review before promotion.
 
 Migration `010_jabar_capture_regional.sql` imports the regional BPS Jawa Barat 2021 capture snapshot and the KKP 2019–2024 province-level fisher series. The NTN regional dataset remains PENDING until official numeric values are available for kabupaten/kota or subsector comparison. Rebuild the migration reproducibly with:
 
