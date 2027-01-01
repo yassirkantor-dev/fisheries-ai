@@ -37,14 +37,7 @@ Set at least:
 - `AUTO_INGEST_TOKEN`: a separate random secret (at least 32 characters) for scheduled KKP and World Bank collection; store it in n8n as an HTTP Header Auth credential, not in the workflow JSON.
 - `CLOUDFLARE_TUNNEL_TOKEN` for public access.
 
-OAuth callback URLs must match exactly in the provider consoles:
-
-```text
-https://api.your-domain.example/auth/google/callback
-https://api.your-domain.example/auth/discord/callback
-```
-
-`AUTH_DASHBOARD_URL` should be `https://dashboard.your-domain.example`. Replace the example hostnames with hostnames configured in your Cloudflare account.
+If OAuth is configured for the separate internal dashboard/API, use only the callback hostname explicitly configured for that private service. The public apex Worker below exposes no account or authentication routes. `AUTH_DASHBOARD_URL` should match the exact hostname configured for the authenticated dashboard.
 
 ## Database migration and startup
 
@@ -63,8 +56,14 @@ Get-Content .\sql\002_auth_roles.sql -Raw | docker exec -i fisheries-postgres ps
 Get-Content .\sql\003_ai_readonly_views.sql -Raw | docker exec -i fisheries-postgres psql -U fisheries -d fisheries
 Get-Content .\sql\004_statintel_observations_view.sql -Raw | docker exec -i fisheries-postgres psql -U fisheries -d fisheries
 Get-Content .\sql\005_public_ai_reports.sql -Raw | docker exec -i fisheries-postgres psql -U fisheries -d fisheries
+Get-Content .\sql\008_public_site_content.sql -Raw | docker exec -i fisheries-statintel-api python -c "import os,sys,psycopg; conn=psycopg.connect(os.environ['DATABASE_URL'], autocommit=True); conn.execute(sys.stdin.read(), prepare=False); conn.close()"
+Get-Content .\sql\009_forum_membership.sql -Raw | docker exec -i fisheries-postgres psql -U fisheries -d fisheries
 docker compose -p fisheries-statintel up -d --build
 ```
+
+The public site-content migration seeds the fisheries navigation, topic cards, and legal references in PostgreSQL. The public API exposes only published rows through `/public/site-content`; apply the migration before deploying the API and same-origin Worker.
+
+The forum membership migration adds applicant name, phone number, and administrator approval status to existing accounts. Apply it before deploying the forum API; only email-verified and admin-approved members can create threads, ads, or replies.
 
 The dashboard is available locally at `http://localhost:8501`. API and dashboard host ports bind to loopback only. API documentation endpoints are disabled.
 
@@ -136,6 +135,12 @@ docker compose -p fisheries-statintel up -d --build statintel-api
 
 `SEARXNG_SECRET` is a private service-signing key, not a user login password. Keep the SearXNG port bound to loopback; do not publish it through Cloudflare.
 
+### CKAN discovery and pinned container images
+
+The authenticated CKAN discovery endpoint accepts only HTTP(S) URLs on their default ports whose DNS results are all public IP addresses. Requests connect to a resolved public IP while retaining the hostname for the HTTP Host header and TLS verification; redirects and environment-configured proxies are disabled. Private, local, and alternate-port CKAN hosts are intentionally rejected.
+
+The root Compose file and the optional Cloudflare tunnel service pin third-party runtime images to verified registry digests. To update an image, review the vendor release and its registry digest, update the Compose reference, then validate it with `docker compose config`; do not replace digest pins with `latest`.
+
 ## Bootstrap the first administrator
 
 1. Register an account through the dashboard using email/password, verify the mailbox, and sign in once; or sign in with a configured, verified Google/Discord account.
@@ -151,22 +156,22 @@ Invoke-RestMethod -Method Post `
 
 The endpoint closes itself once an active administrator exists. Remove `BOOTSTRAP_ADMIN_TOKEN` from the runtime environment after bootstrap. The administrator can then assign `crue` and `user` roles in the dashboard. Role changes are audited.
 
-## Publish through Cloudflare Tunnel
+## Publish the apex site and same-origin public data
 
-Configure the domain in your Cloudflare account, create a named Tunnel, and add these public hostnames:
+Use `https://fisheries-ai.my.id` as the primary site on Cloudflare Pages. Keep service UIs on subdomains under the same domain and create a named Cloudflare Tunnel for them:
 
 | Public hostname | Tunnel service |
 | --- | --- |
-| `dashboard.your-domain.example` | `http://fisheries-statintel-dashboard:8501` |
-| `api.your-domain.example` | `http://fisheries-statintel-api:8787` |
-| `report.your-domain.example` | `http://fisheries-statintel-public-report:8790` |
-| `n8n.your-domain.example` | `http://fisheries-n8n:5678` |
+| `dashboard.fisheries-ai.my.id` | `http://fisheries-statintel-dashboard:8501` |
+| `api.fisheries-ai.my.id` | `http://fisheries-statintel-public-report:8790` |
+| `ai.fisheries-ai.my.id` | `http://fisheries-open-webui:8080` |
+| `n8n.fisheries-ai.my.id` | `http://fisheries-n8n:5678` |
 
-For the submitted domain `fisheries-ai.my.id`, use `report.fisheries-ai.my.id` for the public Blogger report. The domain must first be active in your Cloudflare account and its nameservers delegated to Cloudflare. Route this hostname to the dedicated `fisheries-statintel-public-report` service—not to the main API. The proxy exposes only `GET /report/latest` and `/health`, and allows browser CORS only from `https://fisheries-ai.blogspot.com`.
+Do not route the apex hostname to the tunnel; Cloudflare Pages serves the site there. Route `api.fisheries-ai.my.id` to the dedicated public-report proxy, not directly to the database API. The proxy exposes curated public report, validated database summary/dataset/observation, search, and forum routes. Static pages use `docs/api-config.js` to call this API subdomain directly; CORS permits the apex origin.
 
-Blogger reads `https://report.fisheries-ai.my.id/report/latest`. Until DNS, the tunnel token, and the hostname route are configured locally, it retains its embedded public snapshot and shows the live connection as unavailable. Never put a tunnel token, API key, or database credential in Blogger.
+The Cloudflare Worker in `cloudflare/public-api` is an optional same-origin API alias for `/public/*`, `/report/*`, `/forum/*`, `/search`, and `/health`; static pages do not depend on it. If using it, add GitHub Actions secrets `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` (Workers Scripts and Routes permissions), then verify the patterns are present under Cloudflare Workers Routes. Without those routes, apex API paths return Pages content rather than JSON.
 
-Blogger can separately embed the internal public-view dashboard with:
+The public dashboard can be embedded by first-party pages with:
 
 ```html
 <iframe
@@ -179,14 +184,14 @@ Blogger can separately embed the internal public-view dashboard with:
 ></iframe>
 ```
 
-Create a Blogger Page or post in HTML view and paste the iframe after the dashboard hostname is reachable. The public endpoint is read-only and currently includes every dataset with a validated import status, so only import data that is suitable for public release.
+Public search checks validated database observations and reviewed Kaggle rows first. If evidence is incomplete, it searches the public web and Kaggle catalog, then rechecks the database; unreviewed Kaggle candidates are discovery metadata, not evidence or exposed data rows. Kaggle rows are available only after license, schema, and sample review.
 
-The API hostname is needed for Google/Discord OAuth callbacks. API data operations require an account token and role; health and account-verification/login routes are public by design. Do not put a blanket Cloudflare Access login in front of the dashboard/API hostnames, or public registration and OAuth callbacks will stop working. Instead enable Cloudflare rate limiting/WAF rules for login, registration, and verification endpoints. PostgreSQL, Ollama, and local host ports must not be exposed directly to the Internet.
+If OAuth is configured for the separate internal dashboard/API, keep its callback hostname separate from the public site. Do not put a blanket Cloudflare Access login in front of public report routes. Instead enable Cloudflare rate limiting/WAF rules for login, registration, and verification endpoints. PostgreSQL, Ollama, and local host ports must not be exposed directly to the Internet.
 
 ### Telegram → n8n → read-only database → Ollama
 
 1. Create a Telegram bot with BotFather. Add a Telegram API credential in n8n; do not put its token in the workflow JSON.
-2. Set `N8N_HOST=n8n.your-domain.example`, `N8N_PROTOCOL=https`, `N8N_EDITOR_BASE_URL=https://n8n.your-domain.example/`, `N8N_WEBHOOK_URL=https://n8n.your-domain.example/`, `N8N_PROXY_HOPS=1`, and `N8N_SECURE_COOKIE=true` in the root project's local `.env`, then recreate only n8n with `docker compose up -d n8n`.
+2. Set `N8N_HOST=n8n.fisheries-ai.my.id`, `N8N_PROTOCOL=https`, `N8N_EDITOR_BASE_URL=https://n8n.fisheries-ai.my.id/`, `N8N_WEBHOOK_URL=https://n8n.fisheries-ai.my.id/`, `N8N_PROXY_HOPS=1`, and `N8N_SECURE_COOKIE=true` in the root project's local `.env`, then recreate only n8n with `docker compose up -d n8n`.
 3. Protect the n8n editor with Cloudflare Access. Add a bypass policy for the production `/webhook/*` path so Telegram can reach its webhook; keep the editor and all other n8n paths protected. The Telegram Trigger validates its Telegram webhook secret. Do not bypass `/`, `/rest/*`, or the editor.
 4. Import `n8n/telegram_statintel_workflow.json`. On the Telegram Trigger, replace both allowed private chat/user ID placeholders. Assign the Telegram credential to the Trigger and Reply nodes. Assign the Postgres credential (`host=postgres`, `port=5432`, database `fisheries`, user `statintel_agent_ro`) to every Postgres node.
 5. In n8n, activate the workflow after the trigger shows a valid public webhook. It only recognizes `/ringkasan`, `/dataset`, `/data <ID>`, and `/tanya <question>`. Free text is never interpreted as SQL; database calls use fixed SELECT statements against read-only views. The AI receives a limited sample from those views.

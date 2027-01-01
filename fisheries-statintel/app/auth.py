@@ -8,6 +8,7 @@ import secrets
 import smtplib
 from datetime import datetime, timedelta, timezone
 from email.message import EmailMessage
+from urllib.parse import urlsplit
 
 import requests
 from fastapi import Header, HTTPException
@@ -121,13 +122,14 @@ def current_user(authorization: str = Header(default="")):
         raise HTTPException(status_code=401, detail="Authentication required")
     claims = decode_access_token(authorization[7:])
     rows = q(
-        """SELECT user_id,email,role,email_verified,is_active,discord_user_id
+        """SELECT user_id,email,role,email_verified,is_active,discord_user_id,
+                  forum_approved,display_name
         FROM statintel.auth_users WHERE user_id=%s""",
         (claims["sub"],),
     )
     if not rows:
         raise HTTPException(status_code=401, detail="Account not found")
-    user_id, email, role, verified, active, discord_id = rows[0]
+    user_id, email, role, verified, active, discord_id, forum_approved, display_name = rows[0]
     if not active or not verified or role != claims["role"] or email != claims["email"]:
         raise HTTPException(status_code=401, detail="Account is inactive or access has changed")
     return {
@@ -135,12 +137,22 @@ def current_user(authorization: str = Header(default="")):
         "email": email,
         "role": role,
         "discord_user_id": discord_id,
+        "forum_approved": forum_approved,
+        "display_name": display_name,
     }
 
 
 def require_roles(user, *roles):
     if user["role"] not in roles:
         raise HTTPException(status_code=403, detail="Insufficient role")
+
+
+def require_forum_approval(user):
+    if user["role"] != "administrator" and not user.get("forum_approved", False):
+        raise HTTPException(
+            status_code=403,
+            detail="Admin approval is required before posting in the forum",
+        )
 
 
 def normalize_email(email):
@@ -187,6 +199,93 @@ def send_verification_email(email, raw_token):
                 client.send_message(message)
     except (OSError, smtplib.SMTPException) as exc:
         raise HTTPException(status_code=502, detail="Could not send verification email") from exc
+
+
+def send_forum_verification_email(email, raw_token):
+    host = os.getenv("SMTP_HOST", "")
+    sender = os.getenv("SMTP_FROM", "")
+    site_url = _forum_site_url()
+    if not host or not sender or not site_url:
+        raise HTTPException(
+            status_code=503,
+            detail="Email verification is not configured; set SMTP and AUTH_DASHBOARD_URL",
+        )
+
+    message = EmailMessage()
+    message["Subject"] = "Verifikasi pendaftaran Forum Fisheries AI"
+    message["From"] = sender
+    message["To"] = email
+    message.set_content(
+        "Verifikasi alamat Gmail Anda untuk melanjutkan pendaftaran forum:\n"
+        f"{site_url}/forum.html?verify_email={raw_token}\n\n"
+        "Setelah verifikasi, admin akan meninjau pendaftaran Anda. "
+        "Jika Anda tidak mendaftar, abaikan email ini."
+    )
+
+    port = int(os.getenv("SMTP_PORT", "587"))
+    username = os.getenv("SMTP_USER", "")
+    password = os.getenv("SMTP_PASSWORD", "")
+    try:
+        if os.getenv("SMTP_USE_SSL", "false").lower() == "true":
+            with smtplib.SMTP_SSL(host, port, timeout=20) as client:
+                if username:
+                    client.login(username, password)
+                client.send_message(message)
+        else:
+            with smtplib.SMTP(host, port, timeout=20) as client:
+                client.starttls()
+                if username:
+                    client.login(username, password)
+                client.send_message(message)
+    except (OSError, smtplib.SMTPException) as exc:
+        raise HTTPException(status_code=502, detail="Could not send forum verification email") from exc
+
+
+def send_forum_approval_email(email):
+    host = os.getenv("SMTP_HOST", "")
+    sender = os.getenv("SMTP_FROM", "")
+    site_url = _forum_site_url()
+    if not host or not sender or not site_url:
+        raise HTTPException(
+            status_code=503,
+            detail="Forum notification email is not configured",
+        )
+
+    message = EmailMessage()
+    message["Subject"] = "Pendaftaran forum Fisheries AI disetujui"
+    message["From"] = sender
+    message["To"] = email
+    message.set_content(
+        "Pendaftaran forum Anda telah disetujui admin. "
+        "Silakan masuk dan mulai berdiskusi:\n"
+        f"{site_url}/forum.html"
+    )
+
+    port = int(os.getenv("SMTP_PORT", "587"))
+    username = os.getenv("SMTP_USER", "")
+    password = os.getenv("SMTP_PASSWORD", "")
+    try:
+        if os.getenv("SMTP_USE_SSL", "false").lower() == "true":
+            with smtplib.SMTP_SSL(host, port, timeout=20) as client:
+                if username:
+                    client.login(username, password)
+                client.send_message(message)
+        else:
+            with smtplib.SMTP(host, port, timeout=20) as client:
+                client.starttls()
+                if username:
+                    client.login(username, password)
+                client.send_message(message)
+    except (OSError, smtplib.SMTPException) as exc:
+        raise HTTPException(status_code=502, detail="Could not send forum approval email") from exc
+
+
+def _forum_site_url():
+    configured_url = os.getenv("AUTH_DASHBOARD_URL", "").rstrip("/")
+    parsed = urlsplit(configured_url)
+    if parsed.scheme and parsed.netloc:
+        return f"{parsed.scheme}://{parsed.netloc}"
+    return configured_url
 
 
 def start_oauth(provider, purpose="login", user_id=None):

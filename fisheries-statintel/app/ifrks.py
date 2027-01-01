@@ -376,7 +376,13 @@ def run_ifrks_query(payload: IFRKSQuery):
 def run_public_ifrks_query(payload: IFRKSQuery):
     context = agent2_validate(payload)
     completeness = agent2_is_complete(context, payload)
-    answer = agent3_synthesize(payload, context, completeness, None)
+    research = None
+    if not completeness["complete"]:
+        research = agent1_research(payload)
+        context = agent2_validate(payload)
+        completeness = agent2_is_complete(context, payload)
+
+    answer = agent3_synthesize(payload, context, completeness, research)
     return {
         "status": "success" if completeness["complete"] else "partial",
         "question": payload.question,
@@ -384,7 +390,7 @@ def run_public_ifrks_query(payload: IFRKSQuery):
         "sources": answer.get("sources", []),
         "data_quality": answer.get("data_quality", {}),
         "agent_status": {
-            "agent1": "private",
+            "agent1": research.get("status") if research else "not_needed",
             "agent2": completeness["reason"],
             "agent3": "completed",
         },

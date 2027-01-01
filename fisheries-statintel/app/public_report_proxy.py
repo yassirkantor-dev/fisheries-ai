@@ -5,7 +5,7 @@ import html
 from collections import defaultdict, deque
 
 import requests
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 
@@ -22,17 +22,21 @@ INTERNAL_FORUM_URL = os.getenv(
     "INTERNAL_FORUM_URL",
     "http://statintel-api:8787/public/forum",
 )
+INTERNAL_PUBLIC_DATA_URL = os.getenv(
+    "INTERNAL_PUBLIC_DATA_URL",
+    "http://statintel-api:8787/public",
+).rstrip("/")
+INTERNAL_AUTH_URL = os.getenv(
+    "INTERNAL_AUTH_URL",
+    "http://statintel-api:8787/auth",
+).rstrip("/")
 DISCORD_INVITE_URL = os.getenv(
     "DISCORD_INVITE_URL",
     "https://discord.com/app",
 ).strip()
-BLOGGER_ORIGIN = os.getenv(
-    "BLOGGER_ORIGIN",
-    "https://fisheries-ai.blogspot.com",
-).rstrip("/")
-GITHUB_PAGES_ORIGIN = os.getenv(
-    "GITHUB_PAGES_ORIGIN",
-    "https://yassirkantor-dev.github.io",
+FISHERIES_SITE_ORIGIN = os.getenv(
+    "FISHERIES_SITE_ORIGIN",
+    "https://fisheries-ai.my.id",
 ).rstrip("/")
 
 app = FastAPI(
@@ -43,9 +47,13 @@ app = FastAPI(
 )
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[BLOGGER_ORIGIN, GITHUB_PAGES_ORIGIN],
+    allow_origins=[
+        origin
+        for origin in (FISHERIES_SITE_ORIGIN,)
+        if origin
+    ],
     allow_methods=["GET", "POST", "OPTIONS"],
-    allow_headers=["Content-Type"],
+    allow_headers=["Authorization", "Content-Type"],
 )
 
 
@@ -68,6 +76,131 @@ def _check_search_rate_limit(request: Request):
     attempts.append(now)
 
 
+def _auth_request(path, request, method, payload=None):
+    headers = {}
+    authorization = request.headers.get("authorization")
+    if authorization:
+        headers["Authorization"] = authorization
+    try:
+        response = requests.request(
+            method,
+            INTERNAL_AUTH_URL + path,
+            params=request.query_params,
+            json=payload,
+            headers=headers,
+            timeout=15,
+        )
+    except requests.RequestException as exc:
+        raise HTTPException(status_code=503, detail="Layanan akun sementara tidak tersedia.") from exc
+    try:
+        result = response.json()
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=502,
+            detail="Layanan akun mengembalikan format yang tidak valid.",
+        ) from exc
+    if not response.ok:
+        detail = result.get("detail") if isinstance(result, dict) else None
+        raise HTTPException(
+            status_code=response.status_code,
+            detail=detail or "Permintaan akun gagal.",
+        )
+    return JSONResponse(result, headers={"Cache-Control": "no-store"})
+
+
+@app.post("/auth/forum-register")
+def public_forum_register(payload: dict, request: Request):
+    _check_search_rate_limit(request)
+    return _auth_request("/forum-register", request, "POST", payload)
+
+
+@app.post("/auth/login")
+def public_auth_login(payload: dict, request: Request):
+    _check_search_rate_limit(request)
+    return _auth_request("/login", request, "POST", payload)
+
+
+@app.post("/auth/verify-email")
+def public_auth_verify_email(request: Request):
+    return _auth_request("/verify-email", request, "POST")
+
+
+@app.get("/auth/me")
+def public_auth_profile(request: Request):
+    return _auth_request("/me", request, "GET")
+
+
+@app.get("/auth/forum-applications")
+def public_forum_applications(request: Request):
+    return _auth_request("/forum-applications", request, "GET")
+
+
+@app.post("/auth/forum-applications/{user_id}/approve")
+def public_forum_approve(user_id: int, request: Request):
+    return _auth_request(f"/forum-applications/{user_id}/approve", request, "POST")
+
+
+def _public_data(path, params=None):
+    try:
+        response = requests.get(
+            INTERNAL_PUBLIC_DATA_URL + path,
+            params=params,
+            timeout=10,
+        )
+    except requests.RequestException as exc:
+        raise HTTPException(
+            status_code=503,
+            detail="Data publik sementara tidak dapat dimuat.",
+        ) from exc
+    try:
+        payload = response.json()
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=502,
+            detail="Layanan data publik mengembalikan format yang tidak valid.",
+        ) from exc
+    if not response.ok:
+        detail = payload.get("detail") if isinstance(payload, dict) else None
+        raise HTTPException(
+            status_code=response.status_code,
+            detail=detail or "Permintaan data publik gagal.",
+        )
+    return JSONResponse(payload, headers={"Cache-Control": "no-store"})
+
+
+@app.get("/public/summary")
+def public_summary():
+    return _public_data("/summary")
+
+
+@app.get("/public/datasets")
+def public_datasets():
+    return _public_data("/datasets")
+
+
+@app.get("/public/observations")
+def public_observations(
+    category: str | None = None,
+    limit: int = Query(default=1000, ge=1, le=5000),
+):
+    params = {"limit": limit}
+    if category:
+        params["category"] = category
+    return _public_data("/observations", params)
+
+
+@app.get("/public/site-content")
+def public_site_content(
+    content_type: str | None = Query(default=None, max_length=16),
+    limit: int = Query(default=100, ge=1, le=200),
+):
+    params = {"limit": limit}
+    if content_type:
+        params["content_type"] = content_type
+    return _public_data("/site-content", params)
+
+
+@app.get("/public/ai-report/latest")
 @app.get("/report/latest")
 def latest_report():
     try:
@@ -223,6 +356,7 @@ def public_forum_create_thread(payload: dict, request: Request):
                 "author_name": author_name,
                 "body": body,
             },
+            headers={"Authorization": request.headers.get("authorization", "")},
             timeout=15,
         )
         response.raise_for_status()
@@ -230,6 +364,13 @@ def public_forum_create_thread(payload: dict, request: Request):
             response.json(),
             headers={"Cache-Control": "no-store"},
         )
+    except requests.HTTPError as exc:
+        status = exc.response.status_code if exc.response is not None else 503
+        try:
+            detail = exc.response.json().get("detail")
+        except (AttributeError, ValueError):
+            detail = None
+        raise HTTPException(status_code=status, detail=detail or "Topik forum tidak dapat disimpan.")
     except requests.RequestException:
         raise HTTPException(status_code=503, detail="Topik forum tidak dapat disimpan.")
     except ValueError:
@@ -256,6 +397,7 @@ def public_forum_create_reply(thread_id: str, payload: dict, request: Request):
                 "author_name": author_name,
                 "body": body,
             },
+            headers={"Authorization": request.headers.get("authorization", "")},
             timeout=15,
         )
         response.raise_for_status()
@@ -266,7 +408,15 @@ def public_forum_create_reply(thread_id: str, payload: dict, request: Request):
     except requests.HTTPError as exc:
         if exc.response is not None and exc.response.status_code == 404:
             raise HTTPException(status_code=404, detail="Topik forum tidak ditemukan.")
-        raise HTTPException(status_code=503, detail="Balasan forum tidak dapat disimpan.")
+        status = exc.response.status_code if exc.response is not None else 503
+        try:
+            detail = exc.response.json().get("detail")
+        except (AttributeError, ValueError):
+            detail = None
+        raise HTTPException(
+            status_code=status,
+            detail=detail or "Balasan forum tidak dapat disimpan.",
+        )
     except requests.RequestException:
         raise HTTPException(status_code=503, detail="Balasan forum tidak dapat disimpan.")
     except ValueError:

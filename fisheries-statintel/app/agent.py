@@ -4,6 +4,7 @@ import ipaddress
 import json
 import os
 import re
+import socket
 from datetime import datetime, timezone
 from urllib.parse import urlparse
 from pathlib import Path
@@ -53,6 +54,64 @@ def _limit(value):
 def _valid_http_url(url):
     parsed = urlparse(str(url or ""))
     return parsed.scheme in ("http", "https") and bool(parsed.netloc)
+
+
+class _PinnedHostAdapter(requests.adapters.HTTPAdapter):
+    def __init__(self, hostname, secure):
+        self.hostname = hostname
+        self.secure = secure
+        super().__init__()
+
+    def init_poolmanager(self, connections, maxsize, block=False, **pool_kwargs):
+        if self.secure:
+            pool_kwargs["assert_hostname"] = self.hostname
+            pool_kwargs["server_hostname"] = self.hostname
+        super().init_poolmanager(connections, maxsize, block, **pool_kwargs)
+
+
+def _validate_public_ckan_url(url):
+    value = str(url or "").strip().rstrip("/")
+    parsed = urlparse(value)
+    host = (parsed.hostname or "").lower().rstrip(".")
+
+    try:
+        port = parsed.port
+    except ValueError as exc:
+        raise ValueError("Invalid CKAN URL") from exc
+
+    expected_port = 443 if parsed.scheme == "https" else 80
+    if (
+        parsed.scheme not in ("http", "https")
+        or not host
+        or parsed.username
+        or parsed.password
+        or parsed.query
+        or parsed.fragment
+        or (port is not None and port != expected_port)
+        or host == "localhost"
+        or host.endswith((".localhost", ".local"))
+    ):
+        raise ValueError("CKAN URL must use a public HTTP(S) host on its default port")
+
+    try:
+        try:
+            addresses = {ipaddress.ip_address(host)}
+        except ValueError:
+            addresses = {
+                ipaddress.ip_address(result[4][0].split("%", 1)[0])
+                for result in socket.getaddrinfo(
+                    host,
+                    port or expected_port,
+                    type=socket.SOCK_STREAM,
+                )
+            }
+    except (OSError, ValueError) as exc:
+        raise ValueError("CKAN URL host could not be resolved safely") from exc
+
+    if not addresses or any(not address.is_global for address in addresses):
+        raise ValueError("CKAN URL must resolve only to public IP addresses")
+
+    return value, host, str(next(iter(addresses)))
 
 
 def start_run(task_type, input_data):
@@ -605,12 +664,13 @@ def discover_web(query="fisheries", limit=3, scopes=None):
 
 
 def discover_ckan(base_url, query="fisheries", limit=10):
-    base_url = str(base_url).strip().rstrip("/")
+    base_url, hostname, address = _validate_public_ckan_url(base_url)
+    parsed_url = urlparse(base_url)
+    pinned_address = f"[{address}]" if ":" in address else address
+    request_base_url = parsed_url._replace(netloc=pinned_address).geturl()
     query = str(query).strip()
     limit = _limit(limit)
 
-    if not _valid_http_url(base_url):
-        raise ValueError("Invalid CKAN URL")
     if not query:
         raise ValueError("Search query cannot be empty")
 
@@ -622,11 +682,23 @@ def discover_ckan(base_url, query="fisheries", limit=10):
     try:
         sid = register_source(base_url, "CKAN", base_url)
 
-        response = requests.get(
-            base_url + "/api/3/action/package_search",
-            params={"q": query, "rows": limit},
-            timeout=REQUEST_TIMEOUT
-        )
+        with requests.Session() as session:
+            session.trust_env = False
+            session.mount(
+                parsed_url.scheme + "://",
+                _PinnedHostAdapter(hostname, parsed_url.scheme == "https"),
+            )
+            response = session.get(
+                request_base_url + "/api/3/action/package_search",
+                params={"q": query, "rows": limit},
+                timeout=REQUEST_TIMEOUT,
+                allow_redirects=False,
+                headers={"Host": hostname},
+            )
+        if response.is_redirect:
+            raise requests.exceptions.TooManyRedirects(
+                "CKAN API redirects are not allowed"
+            )
         response.raise_for_status()
 
         data = response.json()

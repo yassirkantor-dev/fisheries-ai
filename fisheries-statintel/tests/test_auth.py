@@ -22,6 +22,7 @@ from app.auth import (
     create_access_token,
     decode_access_token,
     hash_password,
+    require_forum_approval,
     require_roles,
     verify_password,
 )
@@ -54,6 +55,15 @@ class AuthTests(unittest.TestCase):
         with self.assertRaises(HTTPException) as raised:
             require_roles({"role": "user"}, "administrator", "crue")
         self.assertEqual(raised.exception.status_code, 403)
+
+    def test_unapproved_member_cannot_post_to_forum(self):
+        with self.assertRaises(HTTPException) as raised:
+            require_forum_approval({"role": "user", "forum_approved": False})
+        self.assertEqual(raised.exception.status_code, 403)
+
+    def test_approved_member_and_administrator_can_post(self):
+        require_forum_approval({"role": "user", "forum_approved": True})
+        require_forum_approval({"role": "administrator", "forum_approved": False})
 
 
 if __name__ == "__main__":

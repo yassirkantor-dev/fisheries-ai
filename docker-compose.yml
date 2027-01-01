@@ -14,7 +14,7 @@ services:
       - "127.0.0.1:5432:5432"
 
   n8n:
-    image: docker.n8n.io/n8nio/n8n
+    image: docker.n8n.io/n8nio/n8n:3.6.8@sha256:e58f2e66fe8f22ddc13445a3eb7bdbb9417e68fb24565fd680b1db87767ede04
     container_name: fisheries-n8n
     restart: unless-stopped
     environment:
@@ -46,7 +46,7 @@ services:
       - postgres
 
   searxng:
-    image: docker.io/searxng/searxng:latest
+    image: docker.io/searxng/searxng:2026.12.29-66aa12c6f@sha256:98cd9865379b7e9140baffe5f2f6682a707ace5360c1f8dc4b47ae94f3790fa8
     container_name: fisheries-searxng
     restart: unless-stopped
     environment:
@@ -66,7 +66,7 @@ services:
       - "9998"
 
   metabase:
-    image: metabase/metabase:latest
+    image: metabase/metabase@sha256:faf37c9998231c5e2d1ec54aa8ecfb7f59c3c432443e248f2a30b7800723d6ba
     container_name: fisheries-metabase
     restart: unless-stopped
     ports:

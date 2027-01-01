@@ -36,7 +36,10 @@ from .auth import (
     hash_secret,
     normalize_email,
     oauth_identity,
+    require_forum_approval,
     require_roles,
+    send_forum_approval_email,
+    send_forum_verification_email,
     send_verification_email,
     start_oauth,
     sync_discord_role,
@@ -79,12 +82,20 @@ def public_root():
             "health": "/health",
             "public_summary": "/public/summary",
             "public_observations": "/public/observations",
+            "public_site_content": "/public/site-content",
         },
     }
 
 
 class Registration(BaseModel):
     email: str
+    password: str = Field(min_length=12, max_length=1024)
+
+
+class ForumRegistration(BaseModel):
+    name: str = Field(min_length=2, max_length=80)
+    phone_number: str = Field(min_length=8, max_length=24)
+    email: str = Field(min_length=3, max_length=254)
     password: str = Field(min_length=12, max_length=1024)
 
 
@@ -393,6 +404,33 @@ def public_observations(
     )
 
 
+@app.get("/public/site-content")
+def public_site_content(
+    content_type: str | None = Query(default=None, max_length=16),
+    limit: int = Query(default=100, ge=1, le=200),
+):
+    allowed_types = {"menu", "topic", "law"}
+    if content_type and content_type not in allowed_types:
+        raise HTTPException(status_code=400, detail="Jenis konten tidak valid.")
+
+    conditions = ["is_published = TRUE"]
+    parameters = []
+    if content_type:
+        conditions.append("content_type = %s")
+        parameters.append(content_type)
+
+    rows = q(
+        """SELECT content_type,group_key,title,description,href,sort_order
+           FROM statintel.site_content
+           WHERE """ + " AND ".join(conditions) + """
+           ORDER BY content_type,group_key,sort_order,content_id
+           LIMIT %s""",
+        tuple(parameters + [limit]),
+    )
+    fields = ("content_type", "group_key", "title", "description", "href", "sort_order")
+    return [dict(zip(fields, row)) for row in rows]
+
+
 @app.get("/public/ai-report/latest")
 def public_ai_report_latest():
     report = latest_public_report()
@@ -436,6 +474,66 @@ def register(body: Registration):
     }
 
 
+@app.post("/auth/forum-register")
+def forum_register(body: ForumRegistration):
+    if not _verification_email_ready():
+        raise HTTPException(
+            status_code=503,
+            detail="Email verification is not configured; forum registration is unavailable",
+        )
+    email = normalize_email(body.email)
+    if not email.endswith("@gmail.com"):
+        raise HTTPException(status_code=422, detail="Use a Gmail address for forum registration")
+    name = " ".join(body.name.split())
+    if not 2 <= len(name) <= 80:
+        raise HTTPException(status_code=422, detail="Name must be 2-80 characters")
+    phone_number = re.sub(r"[\s()-]", "", body.phone_number)
+    if not re.fullmatch(r"\+?[1-9]\d{7,14}", phone_number):
+        raise HTTPException(status_code=422, detail="Enter a valid phone number in international format")
+
+    password_hash = hash_password(body.password)
+    raw_token = secrets.token_urlsafe(32)
+    with transaction() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                """INSERT INTO statintel.auth_users
+                (email,password_hash,role,email_verified,is_active,display_name,
+                 phone_number,forum_approved,verification_token_hash,
+                 verification_expires_at)
+                VALUES (%s,%s,'user',false,true,%s,%s,false,%s,
+                        now() + interval '24 hours')
+                ON CONFLICT (email) DO UPDATE SET
+                    password_hash=CASE
+                        WHEN statintel.auth_users.email_verified
+                        THEN statintel.auth_users.password_hash
+                        ELSE EXCLUDED.password_hash
+                    END,
+                    display_name=EXCLUDED.display_name,
+                    phone_number=EXCLUDED.phone_number,
+                    verification_token_hash=CASE
+                        WHEN statintel.auth_users.email_verified
+                        THEN statintel.auth_users.verification_token_hash
+                        ELSE EXCLUDED.verification_token_hash
+                    END,
+                    verification_expires_at=CASE
+                        WHEN statintel.auth_users.email_verified
+                        THEN statintel.auth_users.verification_expires_at
+                        ELSE EXCLUDED.verification_expires_at
+                    END,
+                    updated_at=now()
+                WHERE statintel.auth_users.is_active=true
+                  AND statintel.auth_users.forum_approved=false
+                RETURNING email_verified""",
+                (email, password_hash, name, phone_number, hash_secret(raw_token)),
+            )
+            created = cur.fetchone()
+    if created and not created[0]:
+        send_forum_verification_email(email, raw_token)
+    return {
+        "message": "If this Gmail can be used, an email was sent when verification is needed."
+    }
+
+
 @app.post("/auth/verify-email")
 def verify_email(token: str):
     token_hash = hash_secret(token)
@@ -454,6 +552,60 @@ def verify_email(token: str):
     if not row:
         raise HTTPException(status_code=400, detail="Invalid or expired verification link")
     return {"verified": True, "email": row[1]}
+
+
+@app.get("/auth/forum-applications")
+def forum_applications(user=Depends(current_user)):
+    require_roles(user, "administrator")
+    rows = q(
+        """SELECT user_id,email,display_name,phone_number,created_at
+        FROM statintel.auth_users
+        WHERE forum_approved=false AND email_verified=true AND is_active=true
+          AND display_name IS NOT NULL AND phone_number IS NOT NULL
+        ORDER BY created_at ASC
+        LIMIT 200"""
+    )
+    fields = ("user_id", "email", "name", "phone_number", "created_at")
+    return {"applications": [dict(zip(fields, row)) for row in rows]}
+
+
+@app.post("/auth/forum-applications/{user_id}/approve")
+def approve_forum_application(user_id: int, user=Depends(current_user)):
+    require_roles(user, "administrator")
+    with transaction() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                """SELECT email FROM statintel.auth_users
+                WHERE user_id=%s AND email_verified=true AND is_active=true
+                  AND display_name IS NOT NULL AND phone_number IS NOT NULL
+                FOR UPDATE""",
+                (user_id,),
+            )
+            row = cur.fetchone()
+            if not row:
+                raise HTTPException(status_code=404, detail="Verified forum application not found")
+            cur.execute(
+                """UPDATE statintel.auth_users SET forum_approved=true,updated_at=now()
+                WHERE user_id=%s AND forum_approved=false
+                RETURNING email""",
+                (user_id,),
+            )
+            approved = cur.fetchone()
+            if not approved:
+                return {"approved": True, "already_approved": True}
+            cur.execute(
+                """INSERT INTO statintel.audit_log
+                (table_name,record_id,action,before_value,after_value,actor)
+                VALUES ('auth_users',%s,'APPROVE_FORUM_MEMBER','{}'::jsonb,
+                        %s::jsonb,%s)""",
+                (
+                    user_id,
+                    json.dumps({"forum_approved": True}),
+                    user["email"],
+                ),
+            )
+    send_forum_approval_email(approved[0])
+    return {"approved": True, "already_approved": False}
 
 
 @app.post("/auth/login")
@@ -486,6 +638,8 @@ def profile(user=Depends(current_user)):
         "user_id": user["user_id"],
         "email": user["email"],
         "role": user["role"],
+        "display_name": user["display_name"],
+        "forum_approved": user["forum_approved"],
         "discord_linked": bool(user["discord_user_id"]),
     }
 
@@ -1230,9 +1384,13 @@ def public_forum_threads():
 
 
 @app.post("/public/forum/threads")
-def public_forum_create_thread(body: PublicForumThread):
+def public_forum_create_thread(
+    body: PublicForumThread,
+    user=Depends(current_user),
+):
+    require_forum_approval(user)
     title = " ".join(body.title.split())
-    author = " ".join(body.author_name.split())
+    author = " ".join((user["display_name"] or body.author_name).split())
     text = " ".join(body.body.split())
     discord_id = _discord_forum_bridge(
         "Topik Baru",
@@ -1256,12 +1414,17 @@ def public_forum_create_thread(body: PublicForumThread):
 
 
 @app.post("/public/forum/threads/{thread_id}/replies")
-def public_forum_create_reply(thread_id: str, body: PublicForumReply):
+def public_forum_create_reply(
+    thread_id: str,
+    body: PublicForumReply,
+    user=Depends(current_user),
+):
+    require_forum_approval(user)
     try:
         uuid.UUID(thread_id)
     except (ValueError, AttributeError):
         raise HTTPException(status_code=400, detail="ID topik forum tidak valid.")
-    author = " ".join(body.author_name.split())
+    author = " ".join((user["display_name"] or body.author_name).split())
     text = " ".join(body.body.split())
     title_row = q(
         """

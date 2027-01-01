@@ -1,0 +1,16 @@
+name = "fisheries-ai-public-api"
+main = "worker.js"
+compatibility_date = "2025-01-01"
+workers_dev = false
+
+routes = [
+  { pattern = "fisheries-ai.my.id/public/*", zone_name = "fisheries-ai.my.id" },
+  { pattern = "fisheries-ai.my.id/report/*", zone_name = "fisheries-ai.my.id" },
+  { pattern = "fisheries-ai.my.id/forum/*", zone_name = "fisheries-ai.my.id" },
+  { pattern = "fisheries-ai.my.id/auth/*", zone_name = "fisheries-ai.my.id" },
+  { pattern = "fisheries-ai.my.id/search", zone_name = "fisheries-ai.my.id" },
+  { pattern = "fisheries-ai.my.id/health", zone_name = "fisheries-ai.my.id" },
+]
+
+[vars]
+API_ORIGIN = "https://api.fisheries-ai.my.id"

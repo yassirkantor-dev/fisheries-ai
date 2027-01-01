@@ -34,7 +34,7 @@ services:
       DISCORD_GUILD_ID: ${DISCORD_GUILD_ID:-}
       DISCORD_FORUM_CHANNEL_ID: ${DISCORD_FORUM_CHANNEL_ID:-}
       DISCORD_FORUM_WEBHOOK_URL: ${DISCORD_FORUM_WEBHOOK_URL:-}
-      DISCORD_INVITE_URL: ${DISCORD_INVITE_URL:-https://discord.com/app}
+      DISCORD_INVITE_URL: ${DISCORD_INVITE_URL:-https://discord.gg/rvCpTqZzB}
       DISCORD_ROLE_ADMINISTRATOR_ID: ${DISCORD_ROLE_ADMINISTRATOR_ID:-}
       DISCORD_ROLE_CRUE_ID: ${DISCORD_ROLE_CRUE_ID:-}
       DISCORD_ROLE_USER_ID: ${DISCORD_ROLE_USER_ID:-}
@@ -74,9 +74,10 @@ services:
       INTERNAL_REPORT_URL: http://statintel-api:8787/public/ai-report/latest
       INTERNAL_IFRKS_URL: http://statintel-api:8787/public/ifrks/query
       INTERNAL_FORUM_URL: http://statintel-api:8787/public/forum
-      BLOGGER_ORIGIN: https://fisheries-ai.blogspot.com
-      GITHUB_PAGES_ORIGIN: ${GITHUB_PAGES_ORIGIN:-https://yassirkantor-dev.github.io}
-      DISCORD_INVITE_URL: ${DISCORD_INVITE_URL:-https://discord.com/app}
+      INTERNAL_PUBLIC_DATA_URL: http://statintel-api:8787/public
+      INTERNAL_AUTH_URL: http://statintel-api:8787/auth
+      FISHERIES_SITE_ORIGIN: ${FISHERIES_SITE_ORIGIN:-https://fisheries-ai.my.id}
+      DISCORD_INVITE_URL: ${DISCORD_INVITE_URL:-https://discord.gg/rvCpTqZzB}
     ports:
       - "127.0.0.1:8790:8790"
     depends_on:
@@ -96,7 +97,7 @@ services:
       DISCORD_SERVICE_TOKEN: ${DISCORD_SERVICE_TOKEN:-}
       DISCORD_GUILD_ID: ${DISCORD_GUILD_ID:-}
       DISCORD_FORUM_CHANNEL_ID: ${DISCORD_FORUM_CHANNEL_ID:-}
-      DISCORD_INVITE_URL: ${DISCORD_INVITE_URL:-https://discord.com/app}
+      DISCORD_INVITE_URL: ${DISCORD_INVITE_URL:-https://discord.gg/rvCpTqZzB}
     depends_on:
       - statintel-api
     restart: unless-stopped
@@ -104,7 +105,7 @@ services:
       - statintel
 
   cloudflared:
-    image: cloudflare/cloudflared:latest
+    image: cloudflare/cloudflared@sha256:1984c699f48667554b8249e4f4953bf3d217ec20a9f6974a3770fb79712087e4
     container_name: fisheries-statintel-cloudflared
     profiles: ["cloud"]
     command: tunnel --no-autoupdate run

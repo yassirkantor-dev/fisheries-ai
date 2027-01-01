@@ -144,6 +144,33 @@ class PublicReportingTests(unittest.TestCase):
 
         self.assertEqual(raised.exception.status_code, 403)
 
+    def test_public_forum_thread_rejects_unapproved_member(self):
+        body = main.PublicForumThread(
+            title="Pertanyaan perikanan",
+            author_name="Nama",
+            body="Isi diskusi",
+        )
+
+        with self.assertRaises(HTTPException) as raised:
+            main.public_forum_create_thread(
+                body,
+                user={"role": "user", "forum_approved": False},
+            )
+
+        self.assertEqual(raised.exception.status_code, 403)
+
+    def test_public_forum_reply_rejects_unapproved_member(self):
+        body = main.PublicForumReply(author_name="Nama", body="Balasan")
+
+        with self.assertRaises(HTTPException) as raised:
+            main.public_forum_create_reply(
+                "d0b72f58-bf38-41c4-bfea-607759a7be24",
+                body,
+                user={"role": "user", "forum_approved": False},
+            )
+
+        self.assertEqual(raised.exception.status_code, 403)
+
     @patch("app.public_report_proxy.requests.get")
     def test_public_proxy_forwards_only_the_fixed_report_request(self, get):
         get.return_value.ok = True
@@ -159,17 +186,107 @@ class PublicReportingTests(unittest.TestCase):
         self.assertIn(b"Ringkasan agregat.", response.body)
         self.assertEqual(response.headers["cache-control"], "no-store")
 
-    def test_public_proxy_allows_only_the_blogger_origin(self):
+    def test_public_proxy_allows_configured_frontend_origins(self):
         cors = next(
             middleware
             for middleware in public_report_proxy.app.user_middleware
             if middleware.cls.__name__ == "CORSMiddleware"
         )
 
-        self.assertEqual(
-            cors.kwargs["allow_origins"],
-            ["https://fisheries-ai.blogspot.com"],
+        origins = cors.kwargs["allow_origins"]
+        self.assertIn("https://fisheries-ai.my.id", origins)
+        self.assertNotIn("https://fisheries-ai.blogspot.com", origins)
+        self.assertNotIn("*", origins)
+
+    @patch("app.public_report_proxy.requests.post")
+    def test_public_forum_proxy_forwards_the_member_access_token(self, post):
+        post.return_value.json.return_value = {"status": "success"}
+        request = Mock()
+        request.client = Mock(host="127.0.0.1")
+        request.headers = {"authorization": "Bearer member-token"}
+
+        public_report_proxy.public_forum_create_thread(
+            {
+                "title": "Pertanyaan perikanan",
+                "author_name": "Nama",
+                "body": "Isi diskusi",
+            },
+            request,
         )
+
+        self.assertEqual(
+            post.call_args.kwargs["headers"],
+            {"Authorization": "Bearer member-token"},
+        )
+
+    @patch("app.public_report_proxy.requests.get")
+    def test_public_proxy_forwards_only_bounded_database_observation_filters(self, get):
+        get.return_value.ok = True
+        get.return_value.json.return_value = [[7, "Dataset", "KKP", "capture"]]
+
+        response = public_report_proxy.public_observations(category="capture", limit=250)
+
+        self.assertEqual(
+            get.call_args.args,
+            (public_report_proxy.INTERNAL_PUBLIC_DATA_URL + "/observations",),
+        )
+        self.assertEqual(
+            get.call_args.kwargs,
+            {"params": {"limit": 250, "category": "capture"}, "timeout": 10},
+        )
+        self.assertIn(b"Dataset", response.body)
+        self.assertEqual(response.headers["cache-control"], "no-store")
+
+    @patch("app.main.q")
+    def test_public_site_content_is_published_and_filtered_by_type(self, query):
+        query.return_value = [
+            ("menu", "Statistik", "Produksi", "", "/#produksi", 20)
+        ]
+
+        result = main.public_site_content(content_type="menu", limit=30)
+
+        self.assertEqual(
+            query.call_args.args[0].split("ORDER BY")[0].count("is_published = TRUE"),
+            1,
+        )
+        self.assertEqual(query.call_args.args[1], ("menu", 30))
+        self.assertEqual(
+            result,
+            [{
+                "content_type": "menu",
+                "group_key": "Statistik",
+                "title": "Produksi",
+                "description": "",
+                "href": "/#produksi",
+                "sort_order": 20,
+            }],
+        )
+
+    def test_public_site_content_rejects_unknown_content_type(self):
+        with self.assertRaises(HTTPException) as raised:
+            main.public_site_content(content_type="accounts")
+
+        self.assertEqual(raised.exception.status_code, 400)
+
+    @patch("app.public_report_proxy.requests.get")
+    def test_public_proxy_forwards_bounded_site_content_filters(self, get):
+        get.return_value.ok = True
+        get.return_value.json.return_value = [{"title": "Produksi"}]
+
+        response = public_report_proxy.public_site_content(
+            content_type="menu",
+            limit=60,
+        )
+
+        self.assertEqual(
+            get.call_args.args,
+            (public_report_proxy.INTERNAL_PUBLIC_DATA_URL + "/site-content",),
+        )
+        self.assertEqual(
+            get.call_args.kwargs,
+            {"params": {"limit": 60, "content_type": "menu"}, "timeout": 10},
+        )
+        self.assertIn(b"Produksi", response.body)
 
     @patch("app.public_report_proxy.requests.post")
     def test_public_search_forwards_only_bounded_public_query(self, post):
@@ -187,12 +304,16 @@ class PublicReportingTests(unittest.TestCase):
                 "region": "jawa_barat",
                 "period_start": 2021,
                 "period_end": 2025,
+                "data_types": ["statistics", "dataset", "invalid"],
+                "source_types": ["government", "kaggle", "invalid"],
             },
             request,
         )
 
         sent = post.call_args.kwargs["json"]
         self.assertEqual(sent["region"], "jawa_barat")
+        self.assertEqual(sent["data_types"], ["statistics", "dataset"])
+        self.assertEqual(sent["source_types"], ["government", "kaggle"])
         self.assertEqual(sent["period_start"], 2021)
         self.assertEqual(sent["period_end"], 2025)
         self.assertLessEqual(len(sent["question"]), 1000)
