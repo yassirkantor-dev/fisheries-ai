@@ -14,7 +14,7 @@ const ALLOWED_PATHS = [
 ];
 
 const API_ORIGIN = "https://api.fisheries-ai.my.id";
-const STATIC_ORIGIN = "https://raw.githubusercontent.com/yassirkantor-dev/fisheries-ai/8517609";
+const STATIC_ORIGIN = "https://raw.githubusercontent.com/yassirkantor-dev/fisheries-ai/refs/heads/main/docs";
 
 const STATIC_FILES = new Set([
   "/",

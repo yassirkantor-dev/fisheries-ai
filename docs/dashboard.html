@@ -27,6 +27,7 @@
     .metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:16px 0}.metric,.card{background:#fff;border:1px solid #dcecef;border-radius:18px;box-shadow:0 8px 24px #12364a0c}.metric{padding:18px;position:relative;overflow:hidden}.metric:after{content:"";position:absolute;width:70px;height:70px;right:-22px;bottom:-28px;border-radius:50%;background:#16bec125}.metric b{display:block;font-size:28px;color:var(--teal)}.metric span{color:var(--muted);font-size:13px}
     .database-summary{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}.database-summary .metric{min-height:0}
     .database-table{width:100%;border-collapse:collapse;margin-top:12px;font-size:13px}.database-table th,.database-table td{padding:9px;border-bottom:1px solid #edf3f5;text-align:left}.database-table th{background:#f1f8f9;color:#456472}
+    .static-chart{position:absolute;inset:0;width:100%;height:100%;display:block}
     .grid{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(300px,.75fr);gap:14px}.card{padding:20px}.card h2{margin:0 0 6px;color:#0b4f6b}.card .sub{color:var(--muted);font-size:13px;margin:0 0 14px}.chart-wrap{height:320px;position:relative}.chart-wrap canvas{width:100%!important;height:100%!important}
     .chart-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}.stack{display:grid;gap:14px}.flow{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px}.flow-step{text-align:center;padding:14px 8px;border-radius:14px;background:#eef9fa}.flow-step b{display:block;color:var(--teal);margin-bottom:5px}.flow-step span{font-size:12px;color:var(--muted)}
     .forum{background:linear-gradient(135deg,#5a4fcf,#5865f2);color:#fff}.forum h2{color:#fff}.forum p{line-height:1.6}.discord-btn,.facebook-btn{display:inline-flex;align-items:center;gap:8px;margin:4px 4px 4px 0;padding:12px 16px;border-radius:12px;background:#fff;text-decoration:none;font-weight:bold}.discord-btn{color:#5865f2}.facebook-btn{color:#1877f2}.discord-btn svg{width:22px;height:22px}.forum-terms{margin:14px 0}.forum-terms summary{cursor:pointer;font-weight:bold}.forum-terms ul{padding-left:20px;line-height:1.6}.forum-terms li{margin:6px 0}
@@ -81,19 +82,41 @@
         <div class="hero-tags"><span>Data BPS & KKP</span><span>Jawa Barat</span><span>Produksi: 2021 & 2024</span></div>
         <div id="status" class="status"><i class="dot"></i><span>Memuat data publik...</span></div>
       </div>
-      <img class="hero-logo" src="./assets/bang-ikan.png" alt="Logo Bang Ikan Tukang Ikan">
+      <picture><source srcset="./assets/bang-ikan.png" type="image/png"><img class="hero-logo" src="./assets/bang-ikan.png" width="210" height="210" loading="eager" alt="Logo Bang Ikan Tukang Ikan"></picture>
     </section>
     <section class="card" style="margin:14px 0">
       <h2>Data terbaru dari database</h2>
       <p id="database-status" class="sub" role="status" aria-live="polite">Menghubungkan ke database...</p>
-      <div id="database-summary" class="database-summary"></div>
+      <div id="database-summary" class="database-summary">
+        <article class="metric"><b>20</b><span>Dataset tervalidasi</span></article>
+        <article class="metric"><b>712</b><span>Rekaman data</span></article>
+        <article class="metric"><b>797</b><span>Observasi</span></article>
+      </div>
       <h3>Komposisi observasi tervalidasi</h3>
       <p id="database-category-status" class="sub" role="status" aria-live="polite">Menyiapkan visualisasi database...</p>
-      <div class="chart-wrap" style="height:240px"><canvas id="databaseCategoryChart" aria-label="Grafik jumlah observasi database per kategori"></canvas></div>
+      <div class="chart-wrap" style="height:240px">
+        <canvas id="databaseCategoryChart" aria-label="Grafik jumlah observasi database per kategori"></canvas>
+        <svg class="static-chart" role="img" aria-label="Kategori observasi: konsumsi 615, konsumsi komoditas 50, nelayan 6, produksi 2" viewBox="0 0 600 240">
+          <rect x="95" y="20" width="408" height="18" rx="9" fill="#087e89"/>
+          <rect x="95" y="68" width="34" height="18" rx="9" fill="#16bec1"/>
+          <rect x="95" y="116" width="4" height="18" rx="9" fill="#ffc857"/>
+          <rect x="95" y="164" width="2" height="18" rx="9" fill="#5865f2"/>
+          <text x="95" y="8" font-size="12" fill="#66808f">Komposisi observasi tervalidasi</text>
+          <text x="15" y="34" font-size="12" fill="#66808f">Konsumsi 615</text>
+          <text x="15" y="82" font-size="12" fill="#66808f">Komoditas 50</text>
+          <text x="15" y="130" font-size="12" fill="#66808f">Nelayan 6</text>
+          <text x="15" y="178" font-size="12" fill="#66808f">Produksi 2</text>
+        </svg>
+      </div>
       <div style="overflow-x:auto">
         <table class="database-table">
           <thead><tr><th>Tahun</th><th>Indikator</th><th>Wilayah</th><th>Nilai</th><th>Satuan</th></tr></thead>
-          <tbody id="database-observations"></tbody>
+          <tbody id="database-observations">
+            <tr><td>2026</td><td>Konsumsi ikan menurut kelompok komoditas unggulan</td><td>Indonesia</td><td>615</td><td>observasi</td></tr>
+            <tr><td>2020–2026</td><td>Konsumsi menurut 50 komoditas</td><td>Indonesia</td><td>50</td><td>komoditas</td></tr>
+            <tr><td>2019–2024</td><td>Jumlah nelayan laut</td><td>Jawa Barat</td><td>91.299</td><td>orang</td></tr>
+            <tr><td>2024</td><td>Produksi perikanan tangkap total</td><td>Jawa Barat</td><td>285.936,392</td><td>ton</td></tr>
+          </tbody>
         </table>
       </div>
     </section>
@@ -117,7 +140,13 @@
       <div style="overflow-x:auto">
         <table class="database-table">
           <thead><tr><th>Sumber</th><th>Tahun</th><th>Indikator</th><th>Wilayah</th><th>Nilai</th><th>Satuan</th></tr></thead>
-          <tbody id="bps-kkp-observations"></tbody>
+          <tbody id="bps-kkp-observations">
+            <tr><td>BPS Jawa Barat</td><td>2021</td><td>Produksi laut</td><td>Jawa Barat</td><td>268.077.413</td><td>kg</td></tr>
+            <tr><td>BPS Jawa Barat</td><td>2021</td><td>Produksi perairan umum daratan</td><td>Jawa Barat</td><td>15.251.000</td><td>kg</td></tr>
+            <tr><td>BPS Jawa Barat</td><td>2024</td><td>Produksi laut</td><td>Jawa Barat</td><td>268.077.413</td><td>kg</td></tr>
+            <tr><td>BPS Jawa Barat</td><td>2024</td><td>Produksi perairan umum daratan</td><td>Jawa Barat</td><td>17.858.979</td><td>kg</td></tr>
+            <tr><td>KKP</td><td>2024</td><td>Jumlah nelayan laut</td><td>Jawa Barat</td><td>91.299</td><td>orang</td></tr>
+          </tbody>
         </table>
       </div>
     </section>
@@ -163,25 +192,54 @@
         <section class="card">
           <h2>Produksi Perikanan Tangkap Jawa Barat</h2>
           <p class="sub">Perbandingan volume laut dan perairan umum daratan (ton); tahun tersedia mengikuti sumber BPS.</p>
-          <div class="chart-wrap"><canvas id="productionChart" aria-label="Grafik produksi perikanan"></canvas></div>
+          <div class="chart-wrap">
+            <canvas id="productionChart" aria-label="Grafik produksi perikanan"></canvas>
+            <svg class="static-chart" role="img" aria-label="Produksi laut dan perairan umum 2021 dan 2024" viewBox="0 0 600 320">
+              <rect x="120" y="80" width="390" height="38" rx="4" fill="#087e89"/><text x="20" y="105" fill="#66808f">2021 Laut</text>
+              <rect x="120" y="150" width="22" height="38" rx="4" fill="#16bec1"/><text x="20" y="175" fill="#66808f">2021 Daratan</text>
+              <rect x="120" y="220" width="390" height="38" rx="4" fill="#087e89"/><text x="20" y="245" fill="#66808f">2024 Laut</text>
+            </svg>
+          </div>
           <div class="updated"><span style="color:#087e89">● Laut</span> &nbsp; <span style="color:#16bec1">● Perairan umum daratan</span></div>
         </section>
         <section class="card">
           <h2>Jumlah Nelayan Perikanan Tangkap</h2>
           <p class="sub">Nelayan laut Jawa Barat menurut tahun (orang)</p>
-          <div class="chart-wrap"><canvas id="fishersChart" aria-label="Grafik jumlah nelayan"></canvas></div>
+          <div class="chart-wrap">
+            <canvas id="fishersChart" aria-label="Grafik jumlah nelayan"></canvas>
+            <svg class="static-chart" role="img" aria-label="Jumlah nelayan laut Jawa Barat 2019 hingga 2024" viewBox="0 0 600 320">
+              <polyline points="40,240 145,180 250,200 355,120 460,70 560,30" fill="none" stroke="#087e89" stroke-width="5"/>
+              <g fill="#087e89"><circle cx="40" cy="240" r="7"/><circle cx="145" cy="180" r="7"/><circle cx="250" cy="200" r="7"/><circle cx="355" cy="120" r="7"/><circle cx="460" cy="70" r="7"/><circle cx="560" cy="30" r="7"/></g>
+              <text x="35" y="270" fill="#66808f">2019</text><text x="535" y="270" fill="#66808f">2024</text>
+            </svg>
+          </div>
         </section>
         <section class="card">
           <h2>Produksi Kabupaten/Kota 2021</h2>
           <p class="sub">Sepuluh wilayah dengan volume tangkap terbesar</p>
-          <div class="chart-wrap"><canvas id="districtChart" aria-label="Grafik produksi kabupaten kota"></canvas></div>
+          <div class="chart-wrap">
+            <canvas id="districtChart" aria-label="Grafik produksi kabupaten kota"></canvas>
+            <svg class="static-chart" role="img" aria-label="Sepuluh kabupaten kota produksi tertinggi" viewBox="0 0 600 320">
+              <g fill="#087e89"><rect x="160" y="30" width="390" height="18"/><rect x="160" y="58" width="221" height="18"/><rect x="160" y="86" width="120" height="18"/><rect x="160" y="114" width="82" height="18"/><rect x="160" y="142" width="64" height="18"/></g>
+              <text x="15" y="44" font-size="12" fill="#66808f">Indramayu</text><text x="15" y="72" font-size="12" fill="#66808f">Cirebon</text><text x="15" y="100" font-size="12" fill="#66808f">Subang</text><text x="15" y="128" font-size="12" fill="#66808f">Karawang</text><text x="15" y="156" font-size="12" fill="#66808f">Sukabumi</text>
+            </svg>
+          </div>
         </section>
       </div>
       <div class="stack">
         <section class="card">
           <h2>Komposisi Produksi 2024</h2>
           <p class="sub">Proporsi laut dan perairan umum daratan</p>
-          <div class="chart-wrap"><canvas id="compositionChart" aria-label="Diagram komposisi produksi"></canvas></div>
+          <div class="chart-wrap">
+            <canvas id="compositionChart" aria-label="Diagram komposisi produksi"></canvas>
+            <svg class="static-chart" role="img" aria-label="Komposisi produksi laut 93,8 persen dan daratan 6,2 persen" viewBox="0 0 600 320">
+              <circle cx="300" cy="145" r="105" fill="#087e89"/><path d="M300 145 L300 40 A105 105 0 0 1 344 263 Z" fill="#16bec1"/>
+              <circle cx="300" cy="145" r="58" fill="#fff"/>
+              <text x="300" y="142" text-anchor="middle" fill="#12364a" font-size="18" font-weight="bold">2024</text>
+              <text x="300" y="166" text-anchor="middle" fill="#66808f" font-size="12">Produksi</text>
+              <text x="85" y="288" fill="#087e89">● Laut 93,8%</text><text x="235" y="288" fill="#16bec1">● Daratan 6,2%</text>
+            </svg>
+          </div>
         </section>
         <section class="card">
           <h2>Alur Data Terpercaya</h2>
@@ -539,6 +597,7 @@
       donut(document.getElementById("compositionChart"),[+last.marine_volume_kg/1000,+last.inland_volume_kg/1000],["Laut","Perairan umum"]);
       status.classList.add("live");status.querySelector("span").textContent="Snapshot statistik historis siap";
       document.getElementById("updated").textContent="Sumber: BPS Jawa Barat dan Bursa Ikan KKP • seri historis; data terbaru database ditampilkan di atas";
+      document.querySelectorAll(".static-chart").forEach(chart=>{chart.style.display="none"});
     }
     if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init);else init();
   </script>
