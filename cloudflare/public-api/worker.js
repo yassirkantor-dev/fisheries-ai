@@ -80,9 +80,17 @@ export default {
           return Response.json({detail: "Halaman publik tidak dapat dimuat."}, {status: 502});
         }
         const headers = new Headers(upstream.headers);
+        headers.delete("Content-Security-Policy");
+        headers.delete("X-Frame-Options");
+        headers.delete("X-Content-Type-Options");
         headers.set("Content-Type", contentType(incoming.pathname));
         headers.set("Cache-Control", "no-cache");
         headers.set("X-Content-Type-Options", "nosniff");
+        headers.set(
+          "Content-Security-Policy",
+          "default-src 'self'; script-src 'self' 'unsafe-inline' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; connect-src 'self' https://api.fisheries-ai.my.id; font-src 'self' data:; frame-ancestors 'none'; base-uri 'self'; form-action 'self'",
+        );
+        headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
         return new Response(upstream.body, {status: 200, headers});
       } catch {
         return Response.json({detail: "Halaman publik tidak dapat dijangkau."}, {status: 502});
